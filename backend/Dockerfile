@@ -4,6 +4,11 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
+FROM builder AS test
+RUN uv sync --frozen --no-install-project
+COPY . .
+CMD [".venv/bin/pytest", "--cov=app"]
+
 FROM python:3.12-slim
 WORKDIR /app
 RUN useradd --create-home appuser

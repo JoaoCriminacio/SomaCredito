@@ -1,0 +1,22 @@
+services:
+  db-test:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: soma_test
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d soma_test"]
+      interval: 3s
+      retries: 10
+
+  tests:
+    build:
+      context: ./backend
+      target: test
+    environment:
+      DATABASE_URL: postgresql+psycopg://test:test@db-test:5432/soma_test
+    depends_on:
+      db-test:
+        condition: service_healthy
