@@ -9,6 +9,8 @@ WORKDIR /app
 RUN useradd --create-home appuser
 COPY --from=builder /app/.venv /app/.venv
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 ENV PATH="/app/.venv/bin:$PATH"
 USER appuser
 EXPOSE 8000
