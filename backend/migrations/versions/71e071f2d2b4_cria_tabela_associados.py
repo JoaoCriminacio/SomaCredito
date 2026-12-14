@@ -21,14 +21,14 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.execute("""
         CREATE TABLE associados (
-            id               SERIAL PRIMARY KEY,
-            nome             VARCHAR(255) NOT NULL,
-            cpf              CHAR(11)  NOT NULL UNIQUE,
-            data_associacao  DATE         NOT NULL,
-            renda            NUMERIC(14, 2)  NOT NULL,
-            possui_restricao BOOLEAN      NOT NULL DEFAULT FALSE,
-            criado_em        TIMESTAMPTZ  NOT NULL DEFAULT now(),
-            atualizado_em    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+            id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            nome             VARCHAR(255)     NOT NULL,
+            cpf              CHAR(11)         NOT NULL UNIQUE,
+            data_associacao  DATE             NOT NULL,
+            renda            NUMERIC(14, 2)   NOT NULL,
+            possui_restricao BOOLEAN          NOT NULL DEFAULT FALSE,
+            criado_em        TIMESTAMPTZ      NOT NULL DEFAULT now(),
+            atualizado_em    TIMESTAMPTZ      NOT NULL DEFAULT now(),
 
             CONSTRAINT associados_cpf_formato_check CHECK (cpf ~ '^[0-9]{11}$'),
             CONSTRAINT associados_renda_check CHECK (renda >= 0)
