@@ -1,10 +1,11 @@
 """cria tabela usuarios
 
 Revision ID: f181d6902763
-Revises: 
+Revises:
 Create Date: 2026-12-11 15:06:49.900625
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -12,7 +13,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'f181d6902763'
+revision: str = "f181d6902763"
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

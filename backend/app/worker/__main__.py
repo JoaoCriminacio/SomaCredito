@@ -9,9 +9,11 @@ INTERVALO_SEGUNDOS = 30
 
 parar = threading.Event()
 
+
 def ao_receber_sinal(signum, frame):
     log.info("sinal %s recebido, encerrando...", signum)
     parar.set()
+
 
 def main():
     signal.signal(signal.SIGTERM, ao_receber_sinal)
