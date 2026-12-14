@@ -73,7 +73,7 @@ class PropostaModelo(Base):
     associado_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("associados.id"), nullable=False
     )
-    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False)
     versao: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("1")
     )
@@ -87,7 +87,7 @@ class PropostaModelo(Base):
     iof_total: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     valor_liquido: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     comprometimento: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
-    alcada: Mapped[str | None] = mapped_column(String(20))
+    alcada: Mapped[str | None] = mapped_column(String(30))
     motivo_reprovacao: Mapped[str | None] = mapped_column(Text)
     quantidade_pendencias: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("0")
