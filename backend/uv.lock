@@ -56,6 +56,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "psycopg", extra = ["binary"] },
     { name = "sqlalchemy" },
+    { name = "tzdata" },
     { name = "uvicorn" },
 ]
 
@@ -71,6 +72,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.167.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
+    { name = "tzdata", specifier = ">=2026.6" },
     { name = "uvicorn", specifier = ">=0.56.0" },
 ]
 
