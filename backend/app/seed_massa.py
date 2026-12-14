@@ -91,9 +91,7 @@ def main() -> None:
                 modelo.renda,
                 modelo.possui_restricao,
             )
-            valor = (
-                Decimal(rng.randint(100_000, 15_000_000)) / 100
-            )
+            valor = Decimal(rng.randint(100_000, 15_000_000)) / 100
             prazo = rng.randint(6, 60)
             status = rng.choice(STATUS)
             criado_em = agora - timedelta(minutes=rng.randint(0, 90 * 24 * 60))
@@ -127,9 +125,7 @@ def main() -> None:
             if status != "RASCUNHO":
                 r = simular(associado, valor, prazo, liberacao, referencia, [])
                 if r.alcada == Alcada.REPROVADA:
-                    proposta["status"] = (
-                        "REPROVADA"
-                    )
+                    proposta["status"] = "REPROVADA"
                 submetida_em = criado_em + timedelta(minutes=rng.randint(1, 120))
                 proposta.update(
                     score=r.score,
