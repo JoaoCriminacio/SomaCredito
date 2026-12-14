@@ -12,6 +12,9 @@ from app.domain.score import TAXA_POR_FAIXA, calcular_score, faixa_por_score
 VALOR_MINIMO = Decimal("1000.00")
 VALOR_MAXIMO = Decimal("150000.00")
 
+PRAZO_MINIMO = 6
+PRAZO_MAXIMO = 60
+
 
 @dataclass(frozen=True)
 class Associado:
@@ -54,9 +57,10 @@ def simular(
             f"O valor solicitado deve estar entre R$ {VALOR_MINIMO} e R$ {VALOR_MAXIMO} e ter no máximo 2 casas decimais.",
         )
 
-    if prazo < 6 or prazo > 60:
+    if prazo < PRAZO_MINIMO or prazo > PRAZO_MAXIMO:
         raise ErroDominio(
-            "PRAZO_FORA_LIMITE", "O prazo solicitado deve estar entre 6 e 60 meses."
+            "PRAZO_FORA_LIMITE",
+            f"O prazo solicitado deve estar entre {PRAZO_MINIMO} e {PRAZO_MAXIMO} meses.",
         )
 
     if data_liberacao < referencia:

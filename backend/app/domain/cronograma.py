@@ -2,7 +2,9 @@ import calendar
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from app.domain.dinheiro import arredondar
+from app.domain.dinheiro import arredondar, PERCENTUAL_CONVERSAO_TAXA
+
+DIAS_PARA_PRIMEIRO_VENCIMENTO = 30
 
 
 @dataclass(frozen=True)
@@ -16,12 +18,12 @@ class Parcela:
 
 
 def calcular_pmt(pv: Decimal, taxa_mensal: Decimal, n: int) -> Decimal:
-    i = taxa_mensal / 100
+    i = taxa_mensal / PERCENTUAL_CONVERSAO_TAXA
     return arredondar(pv * i / (1 - (1 + i) ** -n))
 
 
 def calcular_vencimentos(data_liberacao: date, n: int) -> list[date]:
-    primeiro = data_liberacao + timedelta(days=30)
+    primeiro = data_liberacao + timedelta(days=DIAS_PARA_PRIMEIRO_VENCIMENTO)
     dia = primeiro.day
     vencimentos: list[date] = []
     for k in range(n):
@@ -36,7 +38,7 @@ def calcular_vencimentos(data_liberacao: date, n: int) -> list[date]:
 def gerar_cronograma(
     pv: Decimal, taxa_mensal: Decimal, n: int, data_liberacao: date
 ) -> list[Parcela]:
-    i = taxa_mensal / 100
+    i = taxa_mensal / PERCENTUAL_CONVERSAO_TAXA
     pmt = calcular_pmt(pv, taxa_mensal, n)
     vencimentos = calcular_vencimentos(data_liberacao, n)
     saldo = pv

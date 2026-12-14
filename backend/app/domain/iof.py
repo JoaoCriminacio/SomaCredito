@@ -3,6 +3,10 @@ from decimal import Decimal
 
 from app.domain.dinheiro import arredondar
 
+IOF_FATOR_FIXO = Decimal("0.0038")
+IOF_FATOR_PRAZO = Decimal("0.0025")
+IOF_MESES_MAXIMOS = 12
+
 
 @dataclass(frozen=True)
 class Iof:
@@ -12,6 +16,6 @@ class Iof:
 
 
 def calcular_iof(pv: Decimal, n: int) -> Iof:
-    fixo = arredondar(pv * Decimal("0.0038"))
-    prazo = arredondar(pv * Decimal("0.0025") * min(n, 12))
+    fixo = arredondar(pv * IOF_FATOR_FIXO)
+    prazo = arredondar(pv * IOF_FATOR_PRAZO * min(n, IOF_MESES_MAXIMOS))
     return Iof(fixo=fixo, prazo=prazo, total=fixo + prazo)
