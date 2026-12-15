@@ -10,6 +10,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     ForeignKey,
+    ForeignKeyConstraint,
     Integer,
     Numeric,
     SmallInteger,
@@ -153,3 +154,120 @@ class RelogioModelo(Base):
         SmallInteger, primary_key=True, server_default=text("1")
     )
     agora: Mapped[datetime | None] = mapped_column(TIMESTAMPTZ)
+
+
+class AprovacaoModelo(Base):
+    __tablename__ = "aprovacoes"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    proposta_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("propostas.id"), nullable=False
+    )
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("usuarios.id"), nullable=False
+    )
+    etapa: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        TIMESTAMPTZ, nullable=False, server_default=func.now()
+    )
+
+
+class PendenciaModelo(Base):
+    __tablename__ = "pendencias"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    proposta_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("propostas.id"), nullable=False
+    )
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("usuarios.id"), nullable=False
+    )
+    descricao: Mapped[str] = mapped_column(Text, nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        TIMESTAMPTZ, nullable=False, server_default=func.now()
+    )
+
+
+class EventoModelo(Base):
+    __tablename__ = "eventos"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    codigo_agencia: Mapped[str] = mapped_column(CHAR(6), nullable=False)
+    tipo: Mapped[str] = mapped_column(String(50), nullable=False)
+    proposta_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("propostas.id"))
+    payload: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        TIMESTAMPTZ, nullable=False, server_default=func.now()
+    )
+
+
+class IdempotenciaModelo(Base):
+    __tablename__ = "idempotencia"
+    chave: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True
+    )
+    rota: Mapped[str] = mapped_column(Text, primary_key=True)
+    status_http: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    corpo: Mapped[Any | None] = mapped_column(JSONB)
+    criado_em: Mapped[datetime] = mapped_column(
+        TIMESTAMPTZ, nullable=False, server_default=func.now()
+    )
+
+
+class ContratoModelo(Base):
+    __tablename__ = "contratos"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    proposta_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("propostas.id"), nullable=False, unique=True
+    )
+    associado_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("associados.id"), nullable=False
+    )
+    codigo_agencia: Mapped[str] = mapped_column(CHAR(6), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default=text("'ATIVO'")
+    )
+    valor: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    taxa_mensal: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    valor_parcela: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    iof_total: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    data_liberacao: Mapped[date] = mapped_column(Date, nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        TIMESTAMPTZ, nullable=False, server_default=func.now()
+    )
+    liquidado_em: Mapped[datetime | None] = mapped_column(TIMESTAMPTZ)
+    valor_liquidacao: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+
+
+class ContratoParcelaModelo(Base):
+    __tablename__ = "contrato_parcelas"
+    contrato_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("contratos.id", ondelete="CASCADE"), primary_key=True
+    )
+    numero: Mapped[int] = mapped_column(Integer, primary_key=True)
+    vencimento: Mapped[date] = mapped_column(Date, nullable=False)
+    valor: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    juros: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    amortizacao: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    saldo: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    paga_em: Mapped[datetime | None] = mapped_column(TIMESTAMPTZ)
+
+
+class PagamentoModelo(Base):
+    __tablename__ = "pagamentos"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["contrato_id", "numero_parcela"],
+            ["contrato_parcelas.contrato_id", "contrato_parcelas.numero"],
+        ),
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    contrato_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    numero_parcela: Mapped[int] = mapped_column(Integer, nullable=False)
+    valor: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    criado_por: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("usuarios.id"), nullable=False
+    )
+    pago_em: Mapped[datetime] = mapped_column(
+        TIMESTAMPTZ, nullable=False, server_default=func.now()
+    )
