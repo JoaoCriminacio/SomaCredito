@@ -82,4 +82,13 @@ class PropostaSaida(BaseModel):
     valor_solicitado: Decimal
     prazo_meses: int
     data_liberacao: date | None
+    score: int | None = None
+    faixa: str | None = None
+    taxa_mensal: Decimal | None = None
+    valor_parcela: Decimal | None = None
+    comprometimento: Decimal | None = None
+    alcada: str | None = None
+    motivo_reprovacao: str | None = None
+    submetida_em: datetime | None = None
+    expira_em: datetime | None = None
     criado_em: datetime
