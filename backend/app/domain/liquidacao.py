@@ -3,8 +3,8 @@ from datetime import date
 from decimal import Decimal
 
 from app.domain.cronograma import Parcela
+from app.domain.dinheiro import PERCENTUAL_CONVERSAO_TAXA, arredondar
 from app.domain.erros import ErroDominio
-from app.domain.dinheiro import arredondar, PERCENTUAL_CONVERSAO_TAXA
 
 DIAS_BASE_CALCULO_JUROS = 30
 

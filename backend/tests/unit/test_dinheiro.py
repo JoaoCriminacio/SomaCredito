@@ -1,4 +1,5 @@
 from decimal import Decimal
+
 from app.domain.dinheiro import arredondar
 
 

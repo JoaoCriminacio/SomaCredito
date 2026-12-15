@@ -1,11 +1,11 @@
 import ipaddress
 
-from fastapi import Depends, Request, Header
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.application.auth import UsuarioAutenticado, autenticar_token
 from app.application.auditoria import ContextoRequisicao
+from app.application.auth import UsuarioAutenticado, autenticar_token
 from app.domain.erros import ErroDominio
 from app.infra.db import obter_sessao
 

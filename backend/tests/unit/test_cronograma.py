@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+
 from app.domain.cronograma import gerar_cronograma
 
 VETOR_1 = [
@@ -36,7 +37,7 @@ def test_vetor_1_total_de_juros():
     parcelas = gerar_cronograma(
         Decimal("10000.00"), Decimal("1.50"), 12, date(2027, 3, 1)
     )
-    assert sum((p.juros for p in parcelas), Decimal("0")) == Decimal("1001.61")
+    assert sum((p.juros for p in parcelas), Decimal(0)) == Decimal("1001.61")
 
 
 def test_vetor_3():

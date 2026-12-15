@@ -8,7 +8,6 @@ from app.domain.iof import Iof, calcular_iof
 from app.domain.regras import Alcada, calcular_comprometimento, decidir_alcada
 from app.domain.score import TAXA_POR_FAIXA, calcular_score, faixa_por_score
 
-
 VALOR_MINIMO = Decimal("1000.00")
 VALOR_MAXIMO = Decimal("150000.00")
 

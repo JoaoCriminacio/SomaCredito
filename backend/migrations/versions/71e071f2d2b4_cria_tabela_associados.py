@@ -6,17 +6,15 @@ Create Date: 2026-12-14 17:26:59.688585
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 from alembic import op
-import sqlalchemy as sa
-
 
 # revision identifiers, used by Alembic.
 revision: str = "71e071f2d2b4"
-down_revision: Union[str, Sequence[str], None] = "f181d6902763"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "f181d6902763"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -33,9 +31,7 @@ def upgrade() -> None:
             CONSTRAINT associados_renda_check CHECK (renda >= 0)
         );
     """)
-    pass
 
 
 def downgrade() -> None:
     op.execute("DROP TABLE associados;")
-    pass

@@ -6,17 +6,15 @@ Create Date: 2026-12-14 21:54:11.924458
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 from alembic import op
-import sqlalchemy as sa
-
 
 # revision identifiers, used by Alembic.
 revision: str = "6d815168fbf8"
-down_revision: Union[str, Sequence[str], None] = "f32a852504b4"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "f32a852504b4"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -31,9 +29,7 @@ def upgrade() -> None:
 
         CREATE INDEX pendencias_proposta_idx ON pendencias (proposta_id, criado_em);
     """)
-    pass
 
 
 def downgrade() -> None:
     op.execute("DROP TABLE pendencias;")
-    pass

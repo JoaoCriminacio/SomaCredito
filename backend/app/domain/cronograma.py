@@ -2,7 +2,8 @@ import calendar
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from app.domain.dinheiro import arredondar, PERCENTUAL_CONVERSAO_TAXA
+
+from app.domain.dinheiro import PERCENTUAL_CONVERSAO_TAXA, arredondar
 
 DIAS_PARA_PRIMEIRO_VENCIMENTO = 30
 

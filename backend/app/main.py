@@ -4,9 +4,9 @@ from fastapi import FastAPI, Request
 
 from app.api.erros import registrar_tratadores
 from app.api.health import router as health_router
-from app.api.rotas_auth import router as auth_router
 from app.api.rotas_admin import router as admin_router
 from app.api.rotas_associados import router as associados_router
+from app.api.rotas_auth import router as auth_router
 from app.api.rotas_propostas import router as propostas_router
 from app.api.rotas_simulacoes import router as simulacoes_router
 

@@ -2,8 +2,8 @@ import pytest
 
 from app.domain.erros import ErroDominio
 from app.domain.estados import (
-    APROVADA,
     AGUARDANDO_GERENTE,
+    APROVADA,
     CANCELADA,
     CONTRATADA,
     EM_ANALISE,
