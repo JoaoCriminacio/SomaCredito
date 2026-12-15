@@ -1,3 +1,5 @@
+import ipaddress
+
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -34,15 +36,24 @@ def exigir_perfil(*perfis: str):
     return verificar
 
 
+def _ip_valido(valor: str | None) -> str | None:
+    if not valor:
+        return None
+    try:
+        return str(ipaddress.ip_address(valor))
+    except ValueError:
+        return None
+
+
 def contexto_requisicao(
     request: Request, usuario: UsuarioAutenticado = Depends(usuario_atual)
 ) -> ContextoRequisicao:
     encaminhado = request.headers.get("X-Forwarded-For")
-    ip = (
+    bruto = (
         encaminhado.split(",")[0].strip()
         if encaminhado
         else (request.client.host if request.client else None)
     )
     return ContextoRequisicao(
-        usuario_id=usuario.id, ip=ip, request_id=request.state.request_id
+        usuario_id=usuario.id, ip=_ip_valido(bruto), request_id=request.state.request_id
     )
