@@ -38,14 +38,9 @@ class ResultadoSimulacao:
     motivo_reprovacao: str | None
 
 
-def simular(
-    associado: Associado,
-    valor: Decimal,
-    prazo: int,
-    data_liberacao: date,
-    referencia: date,
-    parcelas_ativas: list[Decimal],
-) -> ResultadoSimulacao:
+def validar_entrada(
+    valor: Decimal, prazo: int, data_liberacao: date | None, referencia: date
+) -> None:
     if (
         not valor.is_finite()
         or valor < VALOR_MINIMO
@@ -54,19 +49,27 @@ def simular(
     ):
         raise ErroDominio(
             "VALOR_FORA_LIMITE",
-            f"O valor solicitado deve estar entre R$ {VALOR_MINIMO} e R$ {VALOR_MAXIMO} e ter no máximo 2 casas decimais.",
+            "O valor deve estar entre R$ 1.000,00 e R$ 150.000,00, com até 2 casas decimais.",
         )
 
     if prazo < PRAZO_MINIMO or prazo > PRAZO_MAXIMO:
-        raise ErroDominio(
-            "PRAZO_FORA_LIMITE",
-            f"O prazo solicitado deve estar entre {PRAZO_MINIMO} e {PRAZO_MAXIMO} meses.",
-        )
+        raise ErroDominio("PRAZO_FORA_LIMITE", "O prazo deve estar entre 6 e 60 meses.")
 
-    if data_liberacao < referencia:
+    if data_liberacao is not None and data_liberacao < referencia:
         raise ErroDominio(
             "DATA_INVALIDA", "A data de liberação não pode ser uma data passada."
         )
+
+
+def simular(
+    associado: Associado,
+    valor: Decimal,
+    prazo: int,
+    data_liberacao: date,
+    referencia: date,
+    parcelas_ativas: list[Decimal],
+) -> ResultadoSimulacao:
+    validar_entrada(valor, prazo, data_liberacao, referencia)
 
     score = calcular_score(
         associado.data_associacao,

@@ -1,3 +1,6 @@
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
 from pydantic import BaseModel
 
 
@@ -15,3 +18,67 @@ class TokensSaida(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     expires_in: int = 900
+
+
+class AssociadoSaida(BaseModel):
+    id: uuid.UUID
+    nome: str
+    cpf: str
+    data_associacao: date
+    renda: Decimal
+    possui_restricao: bool
+
+
+class SimulacaoEntrada(BaseModel):
+    cpf: str
+    valor_solicitado: Decimal
+    prazo_meses: int
+    data_liberacao: date | None = None
+
+
+class ParcelaSaida(BaseModel):
+    numero: int
+    vencimento: date
+    valor: Decimal
+    juros: Decimal
+    amortizacao: Decimal
+    saldo: Decimal
+
+
+class IofSaida(BaseModel):
+    fixo: Decimal
+    prazo: Decimal
+    total: Decimal
+
+
+class SimulacaoSaida(BaseModel):
+    cpf: str
+    valor_solicitado: Decimal
+    prazo_meses: int
+    data_liberacao: date
+    score: int
+    faixa: str | None
+    taxa_mensal: Decimal | None
+    valor_parcela: Decimal | None
+    iof: IofSaida | None
+    valor_liquido: Decimal | None
+    comprometimento: Decimal | None
+    alcada: str
+    motivo_reprovacao: str | None
+    parcelas: list[ParcelaSaida]
+
+
+class PropostaEntrada(SimulacaoEntrada):
+    pass
+
+
+class PropostaSaida(BaseModel):
+    id: uuid.UUID
+    status: str
+    versao: int
+    codigo_agencia: str
+    cpf: str
+    valor_solicitado: Decimal
+    prazo_meses: int
+    data_liberacao: date | None
+    criado_em: datetime
