@@ -10,22 +10,35 @@ from app.application.acoes import aplicar_mudanca, carregar_para_acao, retrato
 from app.application.associados import buscar_por_cpf, para_dominio
 from app.application.auditoria import ContextoRequisicao, registrar_auditoria
 from app.application.auth import UsuarioAutenticado
+from app.application.reservas import exigir_reserva, limpar_reserva
 from app.application.simulacoes import carregar_feriados, compromissos_do_associado
 from app.domain.calendario import data_liberacao as calcular_data_liberacao
 from app.domain.calendario import prazo_expiracao
 from app.domain.cpf import mascarar_cpf
 from app.domain.dinheiro import arredondar
 from app.domain.erros import ErroDominio
-from app.domain.estados import APROVADA, EM_ANALISE, REPROVADA, validar_transicao
+from app.domain.estados import (
+    AGUARDANDO_GERENTE,
+    APROVADA,
+    CANCELADA,
+    EM_ANALISE,
+    PENDENTE_DOCUMENTACAO,
+    RASCUNHO,
+    REPROVADA,
+    validar_transicao,
+)
 from app.domain.regras import Alcada
 from app.domain.simulacao import ResultadoSimulacao, simular, validar_entrada
 from app.infra.modelos import (
     AprovacaoModelo,
     AssociadoModelo,
+    PendenciaModelo,
     PropostaModelo,
     PropostaParcelaModelo,
     UsuarioModelo,
 )
+
+MAX_PENDENCIAS = 3
 
 
 def id_usuario_sistema(sessao: Session) -> uuid.UUID:
@@ -90,7 +103,7 @@ def submeter(
     contexto: ContextoRequisicao,
     proposta_id: uuid.UUID,
     versao: int,
-) -> tuple[PropostaModelo, AssociadoModelo]:
+) -> PropostaModelo:
     proposta = carregar_para_acao(sessao, usuario, proposta_id, versao)
     validar_transicao(proposta.status, "submeter")
     if proposta.criado_por != usuario.id:
@@ -142,7 +155,226 @@ def submeter(
         antes=antes,
     )
     sessao.commit()
-    return proposta, associado
+    return proposta
+
+
+def aprovar(sessao, usuario, contexto, proposta_id, versao) -> PropostaModelo:
+    proposta = carregar_para_acao(sessao, usuario, proposta_id, versao)
+    validar_transicao(proposta.status, "aprovar")
+    if proposta.criado_por == usuario.id:
+        raise ErroDominio(
+            "SEGREGACAO_FUNCOES", "Quem criou a proposta não pode aprová-la."
+        )
+
+    if proposta.status == AGUARDANDO_GERENTE:
+        if usuario.perfil != "GERENTE":
+            raise ErroDominio(
+                "ALCADA_INSUFICIENTE", "A segunda aprovação exige um gerente."
+            )
+        primeiro_aprovador = sessao.scalar(
+            select(AprovacaoModelo.usuario_id).where(
+                AprovacaoModelo.proposta_id == proposta.id, AprovacaoModelo.etapa == 1
+            )
+        )
+        if primeiro_aprovador == usuario.id:
+            raise ErroDominio(
+                "SEGREGACAO_FUNCOES",
+                "Os dois aprovadores devem ser pessoas diferentes.",
+            )
+
+    exigir_reserva(sessao, proposta, usuario)
+    antes = retrato(proposta)
+
+    if proposta.status == EM_ANALISE:
+        etapa = 1
+        novo_status = (
+            APROVADA if proposta.alcada == Alcada.SIMPLES.value else AGUARDANDO_GERENTE
+        )
+    else:
+        etapa = 2
+        novo_status = APROVADA
+
+    sessao.add(
+        AprovacaoModelo(
+            proposta_id=proposta.id,
+            usuario_id=usuario.id,
+            etapa=etapa,
+            criado_em=relogio.agora(sessao),
+        )
+    )
+    limpar_reserva(proposta)
+    aplicar_mudanca(
+        sessao,
+        contexto,
+        proposta,
+        acao="aprovar",
+        novo_status=novo_status,
+        antes=antes,
+        extras={"etapa": etapa},
+    )
+    sessao.commit()
+    return proposta
+
+
+def reprovar(
+    sessao, usuario, contexto, proposta_id, versao, motivo: str
+) -> PropostaModelo:
+    proposta = carregar_para_acao(sessao, usuario, proposta_id, versao)
+    validar_transicao(proposta.status, "reprovar")
+    if proposta.status == AGUARDANDO_GERENTE and usuario.perfil != "GERENTE":
+        raise ErroDominio(
+            "ALCADA_INSUFICIENTE", "Nesta etapa, só um gerente pode reprovar."
+        )
+    if proposta.criado_por == usuario.id:
+        raise ErroDominio(
+            "SEGREGACAO_FUNCOES", "Quem criou a proposta não pode reprová-la."
+        )
+
+    exigir_reserva(sessao, proposta, usuario)
+    antes = retrato(proposta)
+    proposta.motivo_reprovacao = motivo
+    limpar_reserva(proposta)
+    aplicar_mudanca(
+        sessao, contexto, proposta, acao="reprovar", novo_status=REPROVADA, antes=antes
+    )
+    sessao.commit()
+    return proposta
+
+
+def pendenciar(
+    sessao, usuario, contexto, proposta_id, versao, descricao: str
+) -> PropostaModelo:
+    proposta = carregar_para_acao(sessao, usuario, proposta_id, versao)
+    validar_transicao(proposta.status, "pendenciar")
+    exigir_reserva(sessao, proposta, usuario)
+
+    hoje, agora = relogio.hoje(sessao), relogio.agora(sessao)
+    antes = retrato(proposta)
+
+    sessao.add(
+        PendenciaModelo(
+            proposta_id=proposta.id,
+            usuario_id=usuario.id,
+            descricao=descricao,
+            criado_em=agora,
+        )
+    )
+    proposta.quantidade_pendencias += 1
+    proposta.expira_em = prazo_expiracao(hoje, carregar_feriados(sessao))
+    limpar_reserva(proposta)
+    aplicar_mudanca(
+        sessao,
+        contexto,
+        proposta,
+        acao="pendenciar",
+        novo_status=PENDENTE_DOCUMENTACAO,
+        antes=antes,
+        extras={"descricao": descricao, "pendencia": proposta.quantidade_pendencias},
+    )
+
+    if proposta.quantidade_pendencias >= MAX_PENDENCIAS:
+        antes_sistema = retrato(proposta)
+        proposta.motivo_reprovacao = "PENDENCIAS_EXCEDIDAS"
+        contexto_sistema = ContextoRequisicao(
+            usuario_id=id_usuario_sistema(sessao),
+            ip=contexto.ip,
+            request_id=contexto.request_id,
+        )
+        aplicar_mudanca(
+            sessao,
+            contexto_sistema,
+            proposta,
+            acao="exceder_pendencias",
+            novo_status=REPROVADA,
+            antes=antes_sistema,
+        )
+
+    sessao.commit()
+    return proposta
+
+
+def reenviar(sessao, usuario, contexto, proposta_id, versao) -> PropostaModelo:
+    proposta = carregar_para_acao(sessao, usuario, proposta_id, versao)
+    validar_transicao(proposta.status, "reenviar")
+    antes = retrato(proposta)
+
+    associado = sessao.scalar(
+        select(AssociadoModelo)
+        .where(AssociadoModelo.id == proposta.associado_id)
+        .with_for_update()
+    )
+    hoje, agora = relogio.hoje(sessao), relogio.agora(sessao)
+    feriados = carregar_feriados(sessao)
+    compromissos = compromissos_do_associado(
+        sessao, associado.id, excluir_proposta_id=proposta.id
+    )
+
+    sessao.execute(
+        delete(AprovacaoModelo).where(AprovacaoModelo.proposta_id == proposta.id)
+    )
+
+    r = calcular_e_gravar(
+        sessao, proposta, associado, hoje, feriados, compromissos
+    )  # dados VIGENTES
+    proposta.submetida_em = agora
+    proposta.expira_em = prazo_expiracao(hoje, feriados)
+
+    if r.alcada == Alcada.REPROVADA:
+        novo_status = REPROVADA
+    else:
+        novo_status = EM_ANALISE
+        if r.alcada == Alcada.AUTOMATICA:
+            proposta.alcada = Alcada.SIMPLES.value
+
+    aplicar_mudanca(
+        sessao,
+        contexto,
+        proposta,
+        acao="reenviar",
+        novo_status=novo_status,
+        antes=antes,
+    )
+    sessao.commit()
+    return proposta
+
+
+def cancelar(
+    sessao, usuario, contexto, proposta_id, versao, motivo: str | None
+) -> PropostaModelo:
+    proposta = carregar_para_acao(sessao, usuario, proposta_id, versao)
+    validar_transicao(proposta.status, "cancelar")
+
+    eh_criador = proposta.criado_por == usuario.id
+    if proposta.status == RASCUNHO:
+        if not eh_criador:
+            raise ErroDominio(
+                "SEM_PERMISSAO", "Só quem criou pode cancelar um rascunho."
+            )
+    else:
+        if not (eh_criador or usuario.perfil == "GERENTE"):
+            raise ErroDominio(
+                "SEM_PERMISSAO", "Só o criador ou um gerente da agência pode cancelar."
+            )
+        if not motivo or not motivo.strip():
+            raise ErroDominio(
+                "VALIDACAO_CAMPO",
+                "O motivo do cancelamento é obrigatório.",
+                [{"campo": "motivo", "valor": motivo}],
+            )
+
+    antes = retrato(proposta)
+    limpar_reserva(proposta)
+    aplicar_mudanca(
+        sessao,
+        contexto,
+        proposta,
+        acao="cancelar",
+        novo_status=CANCELADA,
+        antes=antes,
+        extras={"motivo": motivo},
+    )
+    sessao.commit()
+    return proposta
 
 
 def criar_proposta(
@@ -153,7 +385,7 @@ def criar_proposta(
     valor: Decimal,
     prazo: int,
     data_liberacao: date | None,
-) -> tuple[PropostaModelo, AssociadoModelo]:
+) -> PropostaModelo:
     associado = buscar_por_cpf(sessao, cpf, "ASSOCIADO_NAO_ENCONTRADO")
     validar_entrada(valor, prazo, data_liberacao, relogio.hoje(sessao))
     valor = arredondar(valor)
@@ -186,4 +418,4 @@ def criar_proposta(
         },
     )
     sessao.commit()
-    return proposta, associado
+    return proposta

@@ -1,8 +1,14 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
+
+TextoMotivo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=20)]
+TextoObrigatorio = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1)
+]
 
 
 class LoginEntrada(BaseModel):
@@ -98,3 +104,15 @@ class ReservaSaida(BaseModel):
     proposta_id: uuid.UUID
     titular: str | None
     reservada_ate: datetime
+
+
+class ReprovacaoEntrada(BaseModel):
+    motivo: TextoMotivo
+
+
+class PendenciaEntrada(BaseModel):
+    descricao: TextoObrigatorio
+
+
+class CancelamentoEntrada(BaseModel):
+    motivo: str | None = None

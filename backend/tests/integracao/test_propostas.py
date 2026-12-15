@@ -42,3 +42,39 @@ def test_proposta_herda_agencia_do_operador(cliente):
     )
     assert r.status_code == 201
     assert r.json()["codigo_agencia"] == "073702"
+
+
+def _proposta_em_analise(cliente) -> dict:
+    fixar_relogio(cliente, "2027-03-01T10:00:00-03:00")
+    operador = autenticar(cliente, "operador1")
+    p = cliente.post(f"{API}/propostas", json=CORPO, headers=operador).json()
+    r = cliente.post(
+        f"{API}/propostas/{p['id']}/submeter",
+        headers=operador | {"If-Match": f'"{p["versao"]}"'},
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_analista_aprova_proposta_em_analise(cliente, sessao):
+    p = _proposta_em_analise(cliente)
+    assert p["status"] == "EM_ANALISE", p
+    analista = autenticar(cliente, "analista1")
+    r = cliente.post(f"{API}/propostas/{p['id']}/reserva", headers=analista)
+    assert r.status_code == 200, r.text
+
+    r = cliente.post(
+        f"{API}/propostas/{p['id']}/aprovar",
+        headers=analista | {"If-Match": f'"{p["versao"]}"'},
+    )
+
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["status"] in ("APROVADA", "AGUARDANDO_GERENTE")
+    assert corpo["versao"] == p["versao"] + 1
+    assert corpo["cpf"] == "***.982.247-**"
+    assert r.headers["ETag"] == f'"{corpo["versao"]}"'
+    status = sessao.scalar(
+        text("SELECT status FROM propostas WHERE id = :id"), {"id": p["id"]}
+    )
+    assert status == corpo["status"]
