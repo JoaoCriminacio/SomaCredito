@@ -1,0 +1,37 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.application import relogio
+from app.domain.calendario import FUSO_NEGOCIO
+from app.domain.erros import ErroDominio
+from app.infra.db import obter_sessao
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+class RelogioEntrada(BaseModel):
+    data_hora: datetime | None = None
+
+
+class RelogioSaida(BaseModel):
+    agora: datetime
+    fixado: bool
+
+
+@router.put(
+    "/relogio", response_model=RelogioSaida, include_in_schema=relogio.modo_avaliacao()
+)
+def definir_relogio(entrada: RelogioEntrada, sessao: Session = Depends(obter_sessao)):
+    if not relogio.modo_avaliacao():
+        raise ErroDominio("NAO_ENCONTRADO", "Recurso não encontrado.")
+
+    data_hora = entrada.data_hora
+    if data_hora is not None and data_hora.tzinfo is None:
+        data_hora = data_hora.replace(tzinfo=FUSO_NEGOCIO)
+
+    relogio.definir(sessao, data_hora)
+    sessao.commit()
+    return RelogioSaida(agora=relogio.agora(sessao), fixado=data_hora is not None)
