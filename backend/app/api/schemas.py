@@ -92,3 +92,9 @@ class PropostaSaida(BaseModel):
     submetida_em: datetime | None = None
     expira_em: datetime | None = None
     criado_em: datetime
+
+
+class ReservaSaida(BaseModel):
+    proposta_id: uuid.UUID
+    titular: str | None
+    reservada_ate: datetime

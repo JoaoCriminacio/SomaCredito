@@ -4,13 +4,15 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.api.deps import contexto_requisicao, exigir_perfil, versao_esperada
-from app.api.schemas import PropostaEntrada, PropostaSaida
-from app.application import propostas
+from app.api.schemas import PropostaEntrada, PropostaSaida, ReservaSaida
+from app.application import propostas, reservas
 from app.application.auditoria import ContextoRequisicao
 from app.application.auth import UsuarioAutenticado
 from app.domain.cpf import mascarar_cpf
 from app.infra.db import obter_sessao
 from app.infra.modelos import AssociadoModelo, PropostaModelo
+
+PERFIS_ANALISE = ("ANALISTA", "GERENTE")
 
 router = APIRouter(prefix="/propostas", tags=["propostas"])
 
@@ -72,3 +74,25 @@ def submeter(
 ):
     p, associado = propostas.submeter(sessao, usuario, contexto, proposta_id, versao)
     return _saida(p, associado, response)
+
+
+@router.post("/{proposta_id}/reserva", response_model=ReservaSaida)
+def reservar(
+    proposta_id: uuid.UUID,
+    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_ANALISE)),
+    contexto: ContextoRequisicao = Depends(contexto_requisicao),
+    sessao: Session = Depends(obter_sessao),
+):
+    p, nome = reservas.reservar(sessao, usuario, contexto, proposta_id)
+    return ReservaSaida(proposta_id=p.id, titular=nome, reservada_ate=p.reservada_ate)
+
+
+@router.delete("/{proposta_id}/reserva", status_code=204)
+def liberar_reserva(
+    proposta_id: uuid.UUID,
+    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_ANALISE)),
+    contexto: ContextoRequisicao = Depends(contexto_requisicao),
+    sessao: Session = Depends(obter_sessao),
+):
+    reservas.liberar(sessao, usuario, contexto, proposta_id)
+    return Response(status_code=204)
