@@ -242,7 +242,7 @@ class ContratoModelo(Base):
 class ContratoParcelaModelo(Base):
     __tablename__ = "contrato_parcelas"
     contrato_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("contratos.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey("contratos.id"), primary_key=True
     )
     numero: Mapped[int] = mapped_column(Integer, primary_key=True)
     vencimento: Mapped[date] = mapped_column(Date, nullable=False)
