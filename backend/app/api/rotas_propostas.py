@@ -1,18 +1,28 @@
 import uuid
+from datetime import date
+from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
-from app.api.deps import contexto_requisicao, exigir_perfil, versao_esperada
+from app.api.deps import (
+    PERFIS_PROPOSTA,
+    contexto_requisicao,
+    exigir_perfil,
+    versao_esperada,
+)
 from app.api.schemas import (
     CancelamentoEntrada,
+    EventoHistorico,
+    PaginaFila,
     PendenciaEntrada,
+    PropostaDetalhe,
     PropostaEntrada,
     PropostaSaida,
     ReprovacaoEntrada,
     ReservaSaida,
 )
-from app.application import propostas, reservas
+from app.application import consultas, propostas, reservas
 from app.application.auditoria import ContextoRequisicao
 from app.application.auth import UsuarioAutenticado
 from app.domain.cpf import mascarar_cpf
@@ -22,6 +32,62 @@ from app.infra.modelos import AssociadoModelo, PropostaModelo
 PERFIS_ANALISE = ("ANALISTA", "GERENTE")
 
 router = APIRouter(prefix="/propostas", tags=["propostas"])
+
+
+@router.get("", response_model=PaginaFila)
+def listar(
+    status: list[str] | None = Query(
+        default=None
+    ),  # ?status=EM_ANALISE&status=APROVADA
+    faixa: str | None = None,
+    valor_min: Decimal | None = None,
+    valor_max: Decimal | None = None,
+    criada_de: date | None = None,
+    criada_ate: date | None = None,
+    cpf: str | None = None,
+    ordenacao: str = "-criado_em",
+    limite: int = Query(default=20, ge=1, le=100),
+    cursor: str | None = None,
+    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_PROPOSTA)),
+    sessao: Session = Depends(obter_sessao),
+):
+    itens, proximo = consultas.listar_propostas(
+        sessao,
+        usuario,
+        status=status,
+        faixa=faixa,
+        valor_min=valor_min,
+        valor_max=valor_max,
+        criada_de=criada_de,
+        criada_ate=criada_ate,
+        cpf=cpf,
+        ordenacao=ordenacao,
+        limite=limite,
+        cursor=cursor,
+    )
+    return PaginaFila(itens=itens, proximo_cursor=proximo)
+
+
+@router.get("/{proposta_id}", response_model=PropostaDetalhe)
+def detalhar(
+    proposta_id: uuid.UUID,
+    response: Response,
+    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_PROPOSTA)),
+    contexto: ContextoRequisicao = Depends(contexto_requisicao),
+    sessao: Session = Depends(obter_sessao),
+):
+    detalhe = consultas.detalhar_proposta(sessao, usuario, contexto, proposta_id)
+    response.headers["ETag"] = f'"{detalhe["versao"]}"'
+    return detalhe
+
+
+@router.get("/{proposta_id}/historico", response_model=list[EventoHistorico])
+def historico(
+    proposta_id: uuid.UUID,
+    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_PROPOSTA)),
+    sessao: Session = Depends(obter_sessao),
+):
+    return consultas.historico(sessao, usuario, proposta_id)
 
 
 @router.post("", response_model=PropostaSaida, status_code=201)

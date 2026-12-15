@@ -30,3 +30,8 @@ def cpf_valido(cpf: str) -> bool:
 def mascarar_cpf(cpf: str) -> str:
     d = normalizar_cpf(cpf)
     return f"***.{d[3:6]}.{d[6:9]}-**"
+
+
+def formatar_cpf(cpf: str) -> str:
+    d = normalizar_cpf(cpf)
+    return f"{d[:3]}.{d[3:6]}.{d[6:9]}-{d[9:]}"

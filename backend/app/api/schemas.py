@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, StringConstraints
 
@@ -116,3 +116,60 @@ class PendenciaEntrada(BaseModel):
 
 class CancelamentoEntrada(BaseModel):
     motivo: str | None = None
+
+
+class ReservaInfo(BaseModel):
+    titular: str | None
+    ate: datetime
+
+
+class ItemFila(BaseModel):
+    id: uuid.UUID
+    status: str
+    versao: int
+    cpf: str
+    associado_nome: str
+    valor_solicitado: Decimal
+    prazo_meses: int
+    faixa: str | None
+    alcada: str | None
+    criado_em: datetime
+    expira_em: datetime | None
+    reserva: ReservaInfo | None
+
+
+class PaginaFila(BaseModel):
+    itens: list[ItemFila]
+    proximo_cursor: str | None
+
+
+class AprovacaoSaida(BaseModel):
+    etapa: int
+    usuario: str
+    em: datetime
+
+
+class PendenciaSaida(BaseModel):
+    descricao: str
+    usuario: str
+    em: datetime
+
+
+class PropostaDetalhe(PropostaSaida):
+    associado_nome: str
+    iof_total: Decimal | None
+    valor_liquido: Decimal | None
+    quantidade_pendencias: int
+    parcelas: list[ParcelaSaida]
+    aprovacoes: list[AprovacaoSaida]
+    pendencias: list[PendenciaSaida]
+    reserva: ReservaInfo | None
+
+
+class EventoHistorico(BaseModel):
+    id: int
+    acao: str
+    usuario: str | None
+    em: datetime
+    antes: dict[str, Any] | None
+    depois: dict[str, Any] | None
