@@ -15,7 +15,7 @@ class ContextoRequisicao:
     request_id: str | None
 
 
-def _para_json(dados: dict[str, Any] | None) -> dict[str, Any] | None:
+def para_json(dados: dict[str, Any] | None) -> dict[str, Any] | None:
     return None if dados is None else json.loads(json.dumps(dados, default=str))
 
 
@@ -35,8 +35,8 @@ def registrar_auditoria(
             acao=acao,
             entidade=entidade,
             entidade_id=entidade_id,
-            antes=_para_json(antes),
-            depois=_para_json(depois),
+            antes=para_json(antes),
+            depois=para_json(depois),
             ip=contexto.ip,
             request_id=contexto.request_id,
         )

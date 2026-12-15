@@ -1,6 +1,6 @@
 import ipaddress
 
-from fastapi import Depends, Request
+from fastapi import Depends, Request, Header
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -57,3 +57,22 @@ def contexto_requisicao(
     return ContextoRequisicao(
         usuario_id=usuario.id, ip=_ip_valido(bruto), request_id=request.state.request_id
     )
+
+
+def versao_esperada(
+    if_match: str | None = Header(default=None, alias="If-Match"),
+) -> int:
+    if if_match is None:
+        raise ErroDominio(
+            "VALIDACAO_CAMPO",
+            "O cabeçalho If-Match é obrigatório.",
+            [{"campo": "If-Match", "valor": None}],
+        )
+    valor = if_match.strip().removeprefix("W/").strip('"')
+    if not valor.isdigit():
+        raise ErroDominio(
+            "VALIDACAO_CAMPO",
+            "O If-Match deve conter a versão da proposta.",
+            [{"campo": "If-Match", "valor": if_match}],
+        )
+    return int(valor)
