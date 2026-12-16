@@ -267,6 +267,8 @@ def detalhar_proposta(
         "reserva": {"titular": titular, "ate": p.reservada_ate} if titular else None,
         "contrato_id": contrato_id,
         "agora_servidor": agora,
+        "criado_por_mim": p.criado_por == usuario.id,
+        "reservada_por_mim": titular is not None and p.reservada_por == usuario.id,
     }
 
 

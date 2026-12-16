@@ -174,6 +174,8 @@ class PropostaDetalhe(PropostaSaida):
     reserva: ReservaInfo | None
     agora_servidor: datetime
     contrato_id: uuid.UUID | None = None
+    criado_por_mim: bool
+    reservada_por_mim: bool
 
 
 class EventoHistorico(BaseModel):
