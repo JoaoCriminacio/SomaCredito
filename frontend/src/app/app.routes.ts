@@ -1,10 +1,11 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, visitanteGuard } from './core/auth/auth.guard';
 import { Layout } from './shared/layout/layout';
 
 export const routes: Routes = [
     {
       path: 'login',
+      canActivate: [visitanteGuard],
       loadComponent: () => import('./features/login/login').then((m) => m.Login),
     },
     {

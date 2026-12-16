@@ -41,7 +41,7 @@ export class Login {
     const { login, senha } = this.form.getRawValue();
 
     this.auth.entrar(login, senha).subscribe({
-      next: () => void this.router.navigateByUrl(retornoSeguro(this.retorno())),
+      next: () => void this.router.navigateByUrl(retornoSeguro(this.retorno()), { replaceUrl: true }),
       error: (erro: unknown) => {
         this.enviando.set(false);
         this.erro.set(

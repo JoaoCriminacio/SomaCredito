@@ -13,6 +13,13 @@ export const authGuard: CanActivateFn = (route, state) => {
   );
 };
 
+export const visitanteGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  return auth.restaurar().pipe(map((logado) => (logado ? router.createUrlTree(['/']) : true)));
+};
+
 export function perfilGuard(...perfis: Perfil[]): CanActivateFn {
   return () => {
     const usuario = inject(AuthService).usuario();
