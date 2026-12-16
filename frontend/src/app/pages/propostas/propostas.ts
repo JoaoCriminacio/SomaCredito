@@ -22,6 +22,8 @@ import { INFO_STATUS, Status, TODOS_OS_STATUS } from '../../shared/status';
 import { PropostasApi } from './propostas.api';
 import { lerFiltros, mesmosParams, paraHttpParams, paraQueryParams } from './propostas-url';
 import { FAIXAS, ItemPropostas, ORDENACAO_PADRAO, ORDENACOES, SEM_FAIXA } from './modelos';
+import { EventosService } from '../../core/eventos/eventos.service';
+import { EventoProposta } from '../../core/eventos/modelos';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, MascaraCpf, MascaraMoeda],
@@ -32,6 +34,8 @@ export class Propostas {
   private readonly api = inject(PropostasApi);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly eventos = inject(EventosService);
+  private pendentes: EventoProposta[] = [];
   private readonly recarregar$ = new Subject<void>();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -61,6 +65,8 @@ export class Propostas {
   protected readonly formatarReais = formatarReais;
   protected readonly formatarDataHora = formatarDataHora;
   protected readonly formatarHora = formatarHora;
+  protected readonly novas = signal<ReadonlySet<string>>(new Set());
+  protected readonly foraDoFiltro = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     this.rota.queryParamMap
@@ -90,6 +96,7 @@ export class Propostas {
           this.estado.set('carregando');
           return this.api.listar(paraHttpParams(m, cpf)).pipe(
             catchError(() => {
+              this.pendentes = []
               this.estado.set('erro');
               return EMPTY;
             }),
@@ -101,6 +108,20 @@ export class Propostas {
         this.itens.set(pagina.itens);
         this.proximoCursor.set(pagina.proximo_cursor);
         this.estado.set('pronto');
+        this.foraDoFiltro.set(new Set());
+        this.estado.set('pronto');
+
+        const pendentes = this.pendentes;
+        this.pendentes = [];
+        pendentes.forEach((evento) => this.aplicarEvento(evento));
+      });
+
+      this.eventos.eventos$.pipe(takeUntilDestroyed()).subscribe((evento) => {
+        if (this.estado() === 'carregando') {
+          this.pendentes.push(evento);
+        } else {
+          this.aplicarEvento(evento);
+        }
       });
   }
 
@@ -130,5 +151,45 @@ export class Propostas {
 
   protected tentarNovamente(): void {
     this.recarregar$.next();
+  }
+
+  protected atualizarLista(): void {
+    this.recarregar$.next();
+  }
+
+  private aplicarEvento(evento: EventoProposta): void {
+    const item = this.itens().find((i) => i.id === evento.proposta_id);
+
+    if (!item) {
+      if (this.passaNoFiltroDeStatus(evento.status)) {
+        this.novas.update((ids) => new Set(ids).add(evento.proposta_id));
+      }
+      return;
+    }
+
+    if (evento.versao < item.versao) return;
+
+    this.itens.update((lista) =>
+      lista.map((i) =>
+        i.id === evento.proposta_id
+          ? { ...i, status: evento.status, versao: evento.versao, reserva: evento.reserva }
+          : i,
+      ),
+    );
+
+    this.foraDoFiltro.update((ids) => {
+      const novo = new Set(ids);
+      if (this.passaNoFiltroDeStatus(evento.status)) {
+        novo.delete(evento.proposta_id);
+      } else {
+        novo.add(evento.proposta_id);
+      }
+      return novo;
+    });
+  }
+
+  private passaNoFiltroDeStatus(status: Status): boolean {
+    const filtro = this.form.controls.status.value;
+    return filtro.length === 0 || filtro.includes(status);
   }
 }

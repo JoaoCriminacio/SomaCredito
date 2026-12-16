@@ -81,6 +81,20 @@
   </div>
 </form>
 
+<div aria-live="polite">
+  @if (novas().size) {
+    <div class="mb-4 flex items-center justify-between gap-4 rounded-md border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900">
+      <span>
+        {{ novas().size === 1 ? '1 proposta nova ou alterada.' : novas().size + ' propostas novas ou alteradas.' }}
+      </span>
+      <button type="button" (click)="atualizarLista()"
+        class="rounded border border-sky-300 px-3 py-1 font-medium hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-sky-700">
+        Atualizar lista
+      </button>
+    </div>
+  }
+</div>
+
 @if (estado() === 'erro') {
   <div role="alert" class="mb-4 flex items-center justify-between gap-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
     <span>Não foi possível carregar a fila.</span>
@@ -114,7 +128,7 @@
       </thead>
       <tbody>
         @for (item of itens(); track item.id) {
-          <tr class="border-b border-slate-100 hover:bg-slate-50">
+          <tr class="border-b border-slate-100 hover:bg-slate-50" [class.opacity-50]="foraDoFiltro().has(item.id)">
             <td class="px-4 py-3">
               <a [routerLink]="['/propostas', item.id]"
                 class="font-medium text-emerald-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600">
@@ -129,6 +143,9 @@
               <span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium" [class]="infoStatus[item.status].classe">
                 {{ infoStatus[item.status].rotulo }}
               </span>
+              @if (foraDoFiltro().has(item.id)) {
+                <span class="ml-2 text-xs text-slate-500">saiu do filtro</span>
+              }
             </td>
             <td class="px-4 py-3 whitespace-nowrap">{{ formatarDataHora(item.criado_em) }}</td>
             <td class="px-4 py-3">
