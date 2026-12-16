@@ -402,6 +402,7 @@ def criar_proposta(
         criado_em=relogio.agora(sessao),
     )
     sessao.add(proposta)
+    sessao.flush()
     registrar_auditoria(
         sessao,
         contexto,

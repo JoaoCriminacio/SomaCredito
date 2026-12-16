@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, visitanteGuard } from './core/auth/auth.guard';
+import { authGuard, perfilGuard, visitanteGuard } from './core/auth/auth.guard';
 import { Layout } from './shared/layout/layout';
 
 export const routes: Routes = [
@@ -12,7 +12,13 @@ export const routes: Routes = [
     path: '',
     component: Layout,
     canActivate: [authGuard],
-    children: [],
+    children: [
+      {
+        path: 'simulador',
+        canActivate: [perfilGuard('OPERADOR')],
+        loadComponent: () => import('./features/simulador/simulador').then((m) => m.Simulador),
+      },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

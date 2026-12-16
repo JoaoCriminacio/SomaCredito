@@ -1,0 +1,125 @@
+<h1 class="mb-6 text-2xl font-semibold">Simulador</h1>
+
+<div class="grid gap-6 lg:grid-cols-[22rem_1fr]">
+  <form [formGroup]="form" novalidate (ngSubmit)="criarProposta()" class="flex flex-col gap-4 self-start rounded-xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-col gap-1">
+      <label for="cpf" class="text-sm font-medium text-slate-700">CPF do associado</label>
+      <input id="cpf" appCpf formControlName="cpf"
+        [attr.aria-invalid]="!!erroDoCampo('cpf')" [attr.aria-describedby]="erroDoCampo('cpf') ? 'cpf-erro' : null"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600 aria-invalid:border-red-500" />
+      @if (erroDoCampo('cpf'); as erro) {
+        <p id="cpf-erro" class="text-xs text-red-700">{{ erro }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="valor" class="text-sm font-medium text-slate-700">Valor solicitado (R$)</label>
+      <input id="valor" appMoeda formControlName="valor"
+        [attr.aria-invalid]="!!erroDoCampo('valor')" [attr.aria-describedby]="erroDoCampo('valor') ? 'valor-erro' : 'valor-ajuda'"
+        class="rounded-md border border-slate-300 px-3 py-2 text-right text-sm tabular-nums focus:outline-2 focus:outline-emerald-600 aria-invalid:border-red-500" />
+      @if (erroDoCampo('valor'); as erro) {
+        <p id="valor-erro" class="text-xs text-red-700">{{ erro }}</p>
+      } @else {
+        <p id="valor-ajuda" class="text-xs text-slate-500">
+          De {{ formatarReais(limites.VALOR_MINIMO) }} a {{ formatarReais(limites.VALOR_MAXIMO) }}
+        </p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="prazo" class="text-sm font-medium text-slate-700">Prazo (meses)</label>
+      <input id="prazo" type="number" formControlName="prazo" [min]="limites.PRAZO_MINIMO" [max]="limites.PRAZO_MAXIMO"
+        [attr.aria-invalid]="!!erroDoCampo('prazo')" [attr.aria-describedby]="erroDoCampo('prazo') ? 'prazo-erro' : null"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600 aria-invalid:border-red-500" />
+      @if (erroDoCampo('prazo'); as erro) {
+        <p id="prazo-erro" class="text-xs text-red-700">{{ erro }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="data" class="text-sm font-medium text-slate-700">Data de liberação <span class="font-normal text-slate-500">(opcional)</span></label>
+      <input id="data" type="date" formControlName="data"
+        [attr.aria-invalid]="!!erroDoCampo('data')" [attr.aria-describedby]="erroDoCampo('data') ? 'data-erro' : null"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600 aria-invalid:border-red-500" />
+      @if (erroDoCampo('data'); as erro) {
+        <p id="data-erro" class="text-xs text-red-700">{{ erro }}</p>
+      }
+    </div>
+
+    <button type="submit" [disabled]="!resultado() || carregando() || criando()" [attr.aria-busy]="criando()"
+      class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50">
+      {{ criando() ? 'Criando…' : 'Criar proposta' }}
+    </button>
+  </form>
+
+  <section aria-labelledby="titulo-resultado" class="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+    <h2 id="titulo-resultado" class="mb-4 text-lg font-semibold">Resultado</h2>
+
+    <p aria-live="polite" class="sr-only">
+      @if (resultado(); as r) {
+        @if (r.parcelas.length) {
+          {{ r.parcelas.length }} parcelas de {{ formatarReais(r.parcelas[0].valor) }}
+        } @else {
+          Simulação não aprovável.
+        }
+      }
+    </p>
+
+    @if (carregando()) {
+      <p class="text-sm text-slate-500">Calculando…</p>
+    } @else if (erroGeral(); as erro) {
+      <p role="alert" class="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">{{ erro }}</p>
+    } @else if (resultado(); as r) {
+      @if (r.motivo_reprovacao) {
+        <p class="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Não aprovável: {{ motivoLegivel(r.motivo_reprovacao) }}
+        </p>
+      }
+
+      <dl class="mb-6 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+        <div><dt class="text-slate-500">Score</dt><dd class="font-medium">{{ r.score }}</dd></div>
+        <div><dt class="text-slate-500">Faixa</dt><dd class="font-medium">{{ r.faixa ?? '—' }}</dd></div>
+        <div><dt class="text-slate-500">Taxa mensal</dt><dd class="font-medium">{{ formatarPercentual(r.taxa_mensal) }}</dd></div>
+        <div><dt class="text-slate-500">Alçada</dt><dd class="font-medium">{{ r.alcada }}</dd></div>
+        <div><dt class="text-slate-500">Parcela</dt><dd class="font-medium tabular-nums">{{ formatarReais(r.parcelas[0]?.valor) }}</dd></div>
+        <div><dt class="text-slate-500">IOF</dt><dd class="font-medium tabular-nums">{{ formatarReais(r.iof?.total) }}</dd></div>
+        <div><dt class="text-slate-500">Valor líquido</dt><dd class="font-medium tabular-nums">{{ formatarReais(r.valor_liquido) }}</dd></div>
+        <div><dt class="text-slate-500">Comprometimento</dt><dd class="font-medium">{{ formatarPercentual(r.comprometimento) }}</dd></div>
+      </dl>
+
+      @if (r.parcelas.length) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm tabular-nums">
+            <caption class="mb-2 text-left text-sm font-medium text-slate-700">
+              Cronograma (liberação em {{ r.data_liberacao }})
+            </caption>
+            <thead class="border-b border-slate-200 text-left text-slate-500">
+              <tr>
+                <th scope="col" class="py-2 pr-4">Nº</th>
+                <th scope="col" class="py-2 pr-4">Vencimento</th>
+                <th scope="col" class="py-2 pr-4 text-right">Parcela</th>
+                <th scope="col" class="py-2 pr-4 text-right">Juros</th>
+                <th scope="col" class="py-2 pr-4 text-right">Amortização</th>
+                <th scope="col" class="py-2 text-right">Saldo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of r.parcelas; track p.numero) {
+                <tr class="border-b border-slate-100">
+                  <td class="py-1.5 pr-4">{{ p.numero }}</td>
+                  <td class="py-1.5 pr-4">{{ p.vencimento }}</td>
+                  <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.valor) }}</td>
+                  <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.juros) }}</td>
+                  <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.amortizacao) }}</td>
+                  <td class="py-1.5 text-right">{{ formatarReais(p.saldo) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <p class="text-sm text-slate-500">Preencha CPF, valor e prazo para simular.</p>
+    }
+  </section>
+</div>
