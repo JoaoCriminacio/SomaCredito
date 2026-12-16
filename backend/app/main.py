@@ -30,11 +30,11 @@ async def request_id_middleware(request: Request, call_next):
     return resposta
 
 
-app.include_router(health_router, prefix="/api/v1")
-app.include_router(auth_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
+app.include_router(associados_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(contratos_router, prefix="/api/v1")
 app.include_router(eventos_router, prefix="/api/v1")
-app.include_router(associados_router, prefix="/api/v1")
-app.include_router(simulacoes_router, prefix="/api/v1")
+app.include_router(health_router, prefix="/api/v1")
 app.include_router(propostas_router, prefix="/api/v1")
+app.include_router(simulacoes_router, prefix="/api/v1")

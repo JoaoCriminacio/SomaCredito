@@ -22,14 +22,6 @@ class RelogioSaida(BaseModel):
     fixado: bool
 
 
-@router.post("/jobs/expiracao", include_in_schema=relogio.modo_avaliacao())
-def rodar_expiracao(request: Request, sessao: Session = Depends(obter_sessao)):
-    if not relogio.modo_avaliacao():
-        raise ErroDominio("NAO_ENCONTRADO", "Recurso não encontrado.")
-    total = executar_expiracao(sessao, request.state.request_id)
-    return {"expiradas": total}
-
-
 @router.put(
     "/relogio", response_model=RelogioSaida, include_in_schema=relogio.modo_avaliacao()
 )
@@ -44,3 +36,11 @@ def definir_relogio(entrada: RelogioEntrada, sessao: Session = Depends(obter_ses
     relogio.definir(sessao, data_hora)
     sessao.commit()
     return RelogioSaida(agora=relogio.agora(sessao), fixado=data_hora is not None)
+
+
+@router.post("/jobs/expiracao", include_in_schema=relogio.modo_avaliacao())
+def rodar_expiracao(request: Request, sessao: Session = Depends(obter_sessao)):
+    if not relogio.modo_avaliacao():
+        raise ErroDominio("NAO_ENCONTRADO", "Recurso não encontrado.")
+    total = executar_expiracao(sessao, request.state.request_id)
+    return {"expiradas": total}

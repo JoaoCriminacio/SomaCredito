@@ -197,17 +197,6 @@ def submeter(
     return _saida(sessao, p, response)
 
 
-@router.post("/{proposta_id}/reserva", response_model=ReservaSaida)
-def reservar(
-    proposta_id: uuid.UUID,
-    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_ANALISE)),
-    contexto: ContextoRequisicao = Depends(contexto_requisicao),
-    sessao: Session = Depends(obter_sessao),
-):
-    p, nome = reservas.reservar(sessao, usuario, contexto, proposta_id)
-    return ReservaSaida(proposta_id=p.id, titular=nome, reservada_ate=p.reservada_ate)
-
-
 @router.post("/{proposta_id}/contratar", response_model=ContratoSaida, status_code=201)
 def contratar(
     proposta_id: uuid.UUID,
@@ -229,6 +218,17 @@ def contratar(
         sessao, idempotency_key, usuario.id, f"POST {request.url.path}", executar
     )
     return JSONResponse(status_code=status, content=corpo)
+
+
+@router.post("/{proposta_id}/reserva", response_model=ReservaSaida)
+def reservar(
+    proposta_id: uuid.UUID,
+    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_ANALISE)),
+    contexto: ContextoRequisicao = Depends(contexto_requisicao),
+    sessao: Session = Depends(obter_sessao),
+):
+    p, nome = reservas.reservar(sessao, usuario, contexto, proposta_id)
+    return ReservaSaida(proposta_id=p.id, titular=nome, reservada_ate=p.reservada_ate)
 
 
 @router.delete("/{proposta_id}/reserva", status_code=204)
