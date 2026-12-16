@@ -5,7 +5,7 @@ import { ERRO_TRATADO_NA_TELA } from '../../core/erros/contexto';
 import { PaginaPropostas } from './modelos';
 
 @Service()
-export class PropostasApi {
+export class ListaPropostasApi {
     private readonly http = inject(HttpClient);
 
     listar(params: HttpParams): Observable<PaginaPropostas> {

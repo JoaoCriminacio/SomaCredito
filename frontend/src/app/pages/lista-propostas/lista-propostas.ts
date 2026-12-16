@@ -19,19 +19,19 @@ import { formatarReais } from '../../shared/dinheiro/dinheiro';
 import { MascaraCpf } from '../../shared/mascaras/mascara-cpf';
 import { MascaraMoeda } from '../../shared/mascaras/mascara-moeda';
 import { INFO_STATUS, Status, TODOS_OS_STATUS } from '../../shared/status';
-import { PropostasApi } from './propostas.api';
-import { lerFiltros, mesmosParams, paraHttpParams, paraQueryParams } from './propostas-url';
+import { ListaPropostasApi } from './lista-propostas.api';
+import { lerFiltros, mesmosParams, paraHttpParams, paraQueryParams } from './lista-propostas-url';
 import { FAIXAS, ItemPropostas, ORDENACAO_PADRAO, ORDENACOES, SEM_FAIXA } from './modelos';
 import { EventosService } from '../../core/eventos/eventos.service';
 import { EventoProposta } from '../../core/eventos/modelos';
 
 @Component({
   imports: [ReactiveFormsModule, RouterLink, MascaraCpf, MascaraMoeda],
-  selector: 'app-propostas',
-  templateUrl: './propostas.html',
+  selector: 'app-lista-propostas',
+  templateUrl: './lista-propostas.html',
 })
-export class Propostas {
-  private readonly api = inject(PropostasApi);
+export class ListaPropostas {
+  private readonly api = inject(ListaPropostasApi);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly eventos = inject(EventosService);

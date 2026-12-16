@@ -28,7 +28,7 @@ export const routes: Routes = [
       {
         path: 'propostas',
         canActivate: [perfilGuard('OPERADOR', 'ANALISTA', 'GERENTE')],
-        loadComponent: () => import('./pages/propostas/propostas').then((m) => m.Propostas),
+        loadComponent: () => import('./pages/lista-propostas/lista-propostas').then((m) => m.ListaPropostas),
       },
     ],
   },
