@@ -193,3 +193,17 @@ class ContratoSaida(BaseModel):
     valor_liquidacao: Decimal | None
     parcelas_pagas: int
     parcelas: list[ParcelaContratoSaida]
+
+
+class PagamentoEntrada(BaseModel):
+    valor: Decimal
+
+
+class LiquidacaoSaida(BaseModel):
+    data: date
+    dia_util: bool
+    parcelas_pagas: int
+    saldo_devedor: Decimal
+    dias: int
+    juros: Decimal
+    total: Decimal

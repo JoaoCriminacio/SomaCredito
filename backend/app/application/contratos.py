@@ -1,4 +1,6 @@
 import uuid
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
@@ -6,16 +8,20 @@ from sqlalchemy.orm import Session
 
 from app.application import relogio
 from app.application.acoes import aplicar_mudanca, carregar_para_acao, retrato
-from app.application.auditoria import ContextoRequisicao
+from app.application.auditoria import ContextoRequisicao, registrar_auditoria
 from app.application.auth import UsuarioAutenticado
+from app.application.eventos import registrar_evento
 from app.application.simulacoes import carregar_feriados
 from app.domain.calendario import data_liberacao as calcular_data_liberacao
-from app.domain.cronograma import calcular_vencimentos
+from app.domain.calendario import eh_dia_util
+from app.domain.cronograma import Parcela, calcular_vencimentos
 from app.domain.erros import ErroDominio
 from app.domain.estados import CONTRATADA, validar_transicao
+from app.domain.liquidacao import calcular_liquidacao
 from app.infra.modelos import (
     ContratoModelo,
     ContratoParcelaModelo,
+    PagamentoModelo,
     PropostaParcelaModelo,
 )
 
@@ -135,3 +141,164 @@ def obter_contrato(
     sessao: Session, usuario: UsuarioAutenticado, contrato_id: uuid.UUID
 ) -> dict[str, Any]:
     return montar_contrato(sessao, _carregar_contrato(sessao, usuario, contrato_id))
+
+
+def _parcelas(sessao: Session, contrato_id: uuid.UUID) -> list[ContratoParcelaModelo]:
+    return list(
+        sessao.scalars(
+            select(ContratoParcelaModelo)
+            .where(ContratoParcelaModelo.contrato_id == contrato_id)
+            .order_by(ContratoParcelaModelo.numero)
+        ).all()
+    )
+
+
+def _exigir_ativo(contrato: ContratoModelo) -> None:
+    if contrato.status == "LIQUIDADO":
+        raise ErroDominio("CONTRATO_ENCERRADO", "Este contrato já foi liquidado.")
+
+
+def registrar_pagamento(
+    sessao: Session,
+    usuario: UsuarioAutenticado,
+    contexto: ContextoRequisicao,
+    contrato_id: uuid.UUID,
+    numero: int,
+    valor: Decimal,
+) -> ContratoModelo:
+    contrato = _carregar_contrato(sessao, usuario, contrato_id, travar=True)
+    _exigir_ativo(contrato)
+
+    parcelas = _parcelas(sessao, contrato.id)
+    parcela = next((p for p in parcelas if p.numero == numero), None)
+    if parcela is None:
+        raise ErroDominio("NAO_ENCONTRADO", "Parcela não encontrada.")
+
+    proxima = next((p.numero for p in parcelas if p.paga_em is None), None)
+    if parcela.paga_em is not None or numero != proxima:
+        raise ErroDominio(
+            "PARCELA_FORA_DE_ORDEM",
+            f"A próxima parcela a pagar é a {proxima}.",
+            [{"campo": "numero", "valor": numero}],
+        )
+    if valor != parcela.valor:
+        raise ErroDominio(
+            "VALOR_PAGAMENTO_DIVERGENTE",
+            f"O valor da parcela {numero} é {parcela.valor}.",
+            [{"campo": "valor", "valor": valor}],
+        )
+
+    agora = relogio.agora(sessao)
+    antes = {
+        "status": contrato.status,
+        "parcelas_pagas": sum(1 for p in parcelas if p.paga_em),
+    }
+
+    parcela.paga_em = agora
+    sessao.add(
+        PagamentoModelo(
+            contrato_id=contrato.id,
+            numero_parcela=numero,
+            valor=parcela.valor,
+            criado_por=usuario.id,
+            pago_em=agora,
+        )
+    )
+
+    if all(p.paga_em is not None for p in parcelas):
+        contrato.status = "LIQUIDADO"
+        contrato.liquidado_em = agora
+
+    registrar_auditoria(
+        sessao,
+        contexto,
+        acao="PAGAMENTO_REGISTRADO",
+        entidade="contrato",
+        entidade_id=str(contrato.id),
+        antes=antes,
+        depois={"status": contrato.status, "parcela": numero, "valor": parcela.valor},
+    )
+    registrar_evento(
+        sessao,
+        codigo_agencia=contrato.codigo_agencia,
+        tipo="CONTRATO_ATUALIZADO",
+        proposta_id=contrato.proposta_id,
+        payload={
+            "contrato_id": contrato.id,
+            "status": contrato.status,
+            "parcela_paga": numero,
+        },
+    )
+    return contrato
+
+
+def _calcular_liquidacao(
+    sessao: Session, contrato: ContratoModelo, data_l: date
+) -> dict[str, Any]:
+    parcelas = _parcelas(sessao, contrato.id)
+    cronograma = [
+        Parcela(p.numero, p.vencimento, p.valor, p.juros, p.amortizacao, p.saldo)
+        for p in parcelas
+    ]
+    pagas = sum(1 for p in parcelas if p.paga_em is not None)
+
+    r = calcular_liquidacao(
+        contrato.valor,
+        contrato.taxa_mensal,
+        cronograma,
+        pagas,
+        contrato.data_liberacao,
+        data_l,
+    )
+    return {
+        "data": data_l,
+        "dia_util": eh_dia_util(data_l, carregar_feriados(sessao)),
+        "parcelas_pagas": pagas,
+        "saldo_devedor": r.saldo_devedor,
+        "dias": r.dias,
+        "juros": r.juros,
+        "total": r.total,
+    }
+
+
+def simular_liquidacao(
+    sessao: Session, usuario: UsuarioAutenticado, contrato_id: uuid.UUID, data_l: date
+) -> dict[str, Any]:
+    contrato = _carregar_contrato(sessao, usuario, contrato_id)
+    _exigir_ativo(contrato)
+    return _calcular_liquidacao(sessao, contrato, data_l)
+
+
+def liquidar(
+    sessao: Session,
+    usuario: UsuarioAutenticado,
+    contexto: ContextoRequisicao,
+    contrato_id: uuid.UUID,
+) -> ContratoModelo:
+    contrato = _carregar_contrato(sessao, usuario, contrato_id, travar=True)
+    _exigir_ativo(contrato)
+
+    resultado = _calcular_liquidacao(sessao, contrato, relogio.hoje(sessao))
+    antes = {"status": contrato.status}
+    contrato.status = "LIQUIDADO"
+    contrato.liquidado_em = relogio.agora(sessao)
+    contrato.valor_liquidacao = resultado["total"]
+
+    registrar_auditoria(
+        sessao,
+        contexto,
+        acao="CONTRATO_LIQUIDADO",
+        entidade="contrato",
+        entidade_id=str(contrato.id),
+        antes=antes,
+        depois=resultado,
+    )
+    registrar_evento(
+        sessao,
+        codigo_agencia=contrato.codigo_agencia,
+        tipo="CONTRATO_ATUALIZADO",
+        proposta_id=contrato.proposta_id,
+        payload={"contrato_id": contrato.id, "status": "LIQUIDADO"},
+    )
+    sessao.commit()
+    return contrato
