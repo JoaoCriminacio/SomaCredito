@@ -8,7 +8,7 @@ export const routes: Routes = [
     {
       path: 'login',
       canActivate: [visitanteGuard],
-      loadComponent: () => import('./features/login/login').then((m) => m.Login),
+      loadComponent: () => import('./pages/login/login').then((m) => m.Login),
     },
     {
     path: '',
@@ -23,12 +23,12 @@ export const routes: Routes = [
       {
         path: 'simulador',
         canActivate: [perfilGuard('OPERADOR')],
-        loadComponent: () => import('./features/simulador/simulador').then((m) => m.Simulador),
+        loadComponent: () => import('./pages/simulador/simulador').then((m) => m.Simulador),
       },
       {
         path: 'propostas',
         canActivate: [perfilGuard('OPERADOR', 'ANALISTA', 'GERENTE')],
-        loadComponent: () => import('./features/propostas/propostas').then((m) => m.Propostas),
+        loadComponent: () => import('./pages/propostas/propostas').then((m) => m.Propostas),
       },
     ],
   },
