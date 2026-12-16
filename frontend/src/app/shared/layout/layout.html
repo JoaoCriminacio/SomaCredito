@@ -1,0 +1,42 @@
+<a
+  href="#conteudo"
+  class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:shadow"
+>Pular para o conteúdo</a>
+
+<header class="border-b border-slate-200 bg-white">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+    <span class="text-lg font-semibold text-emerald-700">Soma Crédito</span>
+
+    <nav aria-label="Principal" class="flex flex-1 flex-wrap gap-1">
+      @for (item of itens(); track item.rota) {
+        <a
+          [routerLink]="item.rota"
+          routerLinkActive="bg-emerald-50 text-emerald-800"
+          ariaCurrentWhenActive="page"
+          class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600"
+        >{{ item.rotulo }}</a>
+      }
+    </nav>
+
+    @if (usuario(); as u) {
+      <div class="flex items-center gap-3 text-sm">
+        <span class="text-slate-700">
+          <span class="font-medium">{{ u.nome }}</span>
+          · {{ nomesPerfil[u.perfil] }}
+          @if (u.codigo_agencia) {
+            · Agência {{ u.codigo_agencia }}
+          }
+        </span>
+        <button
+          type="button"
+          class="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600"
+          (click)="sair()"
+        >Sair</button>
+      </div>
+    }
+  </div>
+</header>
+
+<main id="conteudo" tabindex="-1" class="mx-auto max-w-7xl px-4 py-6 focus:outline-none">
+  <router-outlet />
+</main>
