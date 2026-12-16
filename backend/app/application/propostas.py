@@ -313,9 +313,7 @@ def reenviar(sessao, usuario, contexto, proposta_id, versao) -> PropostaModelo:
         delete(AprovacaoModelo).where(AprovacaoModelo.proposta_id == proposta.id)
     )
 
-    r = calcular_e_gravar(
-        sessao, proposta, associado, hoje, feriados, compromissos
-    )  # dados VIGENTES
+    r = calcular_e_gravar(sessao, proposta, associado, hoje, feriados, compromissos)
     proposta.submetida_em = agora
     proposta.expira_em = prazo_expiracao(hoje, feriados)
 

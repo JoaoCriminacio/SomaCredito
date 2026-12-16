@@ -2,7 +2,8 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -13,6 +14,7 @@ from app.api.deps import (
 )
 from app.api.schemas import (
     CancelamentoEntrada,
+    ContratoSaida,
     EventoHistorico,
     PaginaFila,
     PendenciaEntrada,
@@ -22,7 +24,7 @@ from app.api.schemas import (
     ReprovacaoEntrada,
     ReservaSaida,
 )
-from app.application import consultas, propostas, reservas
+from app.application import consultas, contratos, idempotencia, propostas, reservas
 from app.application.auditoria import ContextoRequisicao
 from app.application.auth import UsuarioAutenticado
 from app.domain.cpf import mascarar_cpf
@@ -36,9 +38,7 @@ router = APIRouter(prefix="/propostas", tags=["propostas"])
 
 @router.get("", response_model=PaginaFila)
 def listar(
-    status: list[str] | None = Query(
-        default=None
-    ),  # ?status=EM_ANALISE&status=APROVADA
+    status: list[str] | None = Query(default=None),
     faixa: str | None = None,
     valor_min: Decimal | None = None,
     valor_max: Decimal | None = None,
@@ -217,6 +217,29 @@ def liberar_reserva(
 ):
     reservas.liberar(sessao, usuario, contexto, proposta_id)
     return Response(status_code=204)
+
+
+@router.post("/{proposta_id}/contratar", response_model=ContratoSaida, status_code=201)
+def contratar(
+    proposta_id: uuid.UUID,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    usuario: UsuarioAutenticado = Depends(exigir_perfil("OPERADOR")),
+    contexto: ContextoRequisicao = Depends(contexto_requisicao),
+    versao: int = Depends(versao_esperada),
+    sessao: Session = Depends(obter_sessao),
+):
+    def executar():
+        contrato = contratos.contratar(sessao, usuario, contexto, proposta_id, versao)
+        corpo = ContratoSaida(**contratos.montar_contrato(sessao, contrato)).model_dump(
+            mode="json"
+        )
+        return 201, corpo
+
+    status, corpo = idempotencia.executar_com_idempotencia(
+        sessao, idempotency_key, usuario.id, f"POST {request.url.path}", executar
+    )
+    return JSONResponse(status_code=status, content=corpo)
 
 
 def _saida(sessao: Session, p: PropostaModelo, response: Response) -> PropostaSaida:

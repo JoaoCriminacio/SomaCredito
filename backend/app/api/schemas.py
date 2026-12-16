@@ -173,3 +173,23 @@ class EventoHistorico(BaseModel):
     em: datetime
     antes: dict[str, Any] | None
     depois: dict[str, Any] | None
+
+
+class ParcelaContratoSaida(ParcelaSaida):
+    paga_em: datetime | None
+
+
+class ContratoSaida(BaseModel):
+    id: uuid.UUID
+    proposta_id: uuid.UUID
+    status: str
+    valor: Decimal
+    taxa_mensal: Decimal
+    valor_parcela: Decimal
+    iof_total: Decimal
+    data_liberacao: date
+    criado_em: datetime
+    liquidado_em: datetime | None
+    valor_liquidacao: Decimal | None
+    parcelas_pagas: int
+    parcelas: list[ParcelaContratoSaida]

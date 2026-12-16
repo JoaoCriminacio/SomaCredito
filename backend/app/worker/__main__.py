@@ -38,7 +38,7 @@ def main():
 
     log.info("worker iniciado")
     while not parar.is_set():
-        log.info("worker vivo")
+        uma_rodada()
         parar.wait(INTERVALO_SEGUNDOS)
 
     log.info("worker encerrado")

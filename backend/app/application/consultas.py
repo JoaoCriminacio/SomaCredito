@@ -270,8 +270,7 @@ def historico(
         .where(
             AuditoriaModelo.entidade == "proposta",
             AuditoriaModelo.entidade_id == str(proposta_id),
-            AuditoriaModelo.acao
-            != "CPF_VISUALIZADO",  # visualizações ficam na auditoria, não na linha do tempo
+            AuditoriaModelo.acao != "CPF_VISUALIZADO",
         )
         .order_by(AuditoriaModelo.id)
     ).all()
