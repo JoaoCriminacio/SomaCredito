@@ -1,10 +1,11 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.application import relogio
+from app.application.expiracao import executar_expiracao
 from app.domain.calendario import FUSO_NEGOCIO
 from app.domain.erros import ErroDominio
 from app.infra.db import obter_sessao
@@ -19,6 +20,14 @@ class RelogioEntrada(BaseModel):
 class RelogioSaida(BaseModel):
     agora: datetime
     fixado: bool
+
+
+@router.post("/jobs/expiracao", include_in_schema=relogio.modo_avaliacao())
+def rodar_expiracao(request: Request, sessao: Session = Depends(obter_sessao)):
+    if not relogio.modo_avaliacao():
+        raise ErroDominio("NAO_ENCONTRADO", "Recurso não encontrado.")
+    total = executar_expiracao(sessao, request.state.request_id)
+    return {"expiradas": total}
 
 
 @router.put(
