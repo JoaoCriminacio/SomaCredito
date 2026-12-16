@@ -34,6 +34,7 @@ ORDENACOES = {
     "valor": ("valor_solicitado", False),
 }
 LIMITE_MAXIMO = 100
+SEM_FAIXA = "SEM_FAIXA"
 
 
 def _erro_campo(campo: str, valor: Any, mensagem: str) -> ErroDominio:
@@ -99,7 +100,9 @@ def listar_propostas(
         if invalidos:
             raise _erro_campo("status", sorted(invalidos), "Status inválido.")
         consulta = consulta.where(PropostaModelo.status.in_(status))
-    if faixa:
+    if faixa == SEM_FAIXA:
+        consulta = consulta.where(PropostaModelo.faixa.is_(None))
+    elif faixa:
         consulta = consulta.where(PropostaModelo.faixa == faixa)
     if valor_min is not None:
         consulta = consulta.where(PropostaModelo.valor_solicitado >= valor_min)

@@ -18,7 +18,8 @@ import {
   VALOR_MINIMO,
 } from './modelos';
 import { SimulacaoApi } from './simulacao.api';
-import { motivoLegivel } from '../../shared/motivos/motivos';
+import { motivoLegivel } from '../../shared/motivos';
+import { formatarData } from '../../shared/datas';
 
 type Campo = 'cpf' | 'valor' | 'prazo' | 'data';
 
@@ -57,6 +58,7 @@ export class Simulador {
   protected readonly limites = { VALOR_MINIMO, VALOR_MAXIMO, PRAZO_MINIMO, PRAZO_MAXIMO };
   protected readonly formatarReais = formatarReais;
   protected readonly formatarPercentual = formatarPercentual;
+  protected readonly formatarData = formatarData;
 
   constructor() {
     this.form.valueChanges

@@ -3,6 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from './auth.service';
 import { Perfil } from './modelos';
+import { AvisosService } from '../avisos/avisos.service';
 
 export const authGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
@@ -23,6 +24,8 @@ export const visitanteGuard: CanActivateFn = () => {
 export function perfilGuard(...perfis: Perfil[]): CanActivateFn {
   return () => {
     const usuario = inject(AuthService).usuario();
-    return (usuario !== null && perfis.includes(usuario.perfil)) || inject(Router).createUrlTree(['/']);
+    if (usuario !== null && perfis.includes(usuario.perfil)) return true;
+    inject(AvisosService).erro('Você não tem acesso a esta tela.');
+    return false;
   };
 };

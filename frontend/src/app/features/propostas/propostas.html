@@ -1,0 +1,157 @@
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-2xl font-semibold">Propostas</h1>
+  @if (estado() === 'carregando' && itens().length) {
+    <p class="text-sm text-slate-500" aria-live="polite">Atualizando…</p>
+  }
+</div>
+
+<form [formGroup]="form" novalidate class="mb-6 rounded-xl border border-slate-200 bg-white p-4" aria-label="Filtros da fila">
+  <fieldset class="mb-4">
+    <legend class="mb-2 text-sm font-medium text-slate-700">Status</legend>
+    <div class="flex flex-wrap gap-x-4 gap-y-2">
+      @for (s of todosOsStatus; track s) {
+        <label class="flex items-center gap-2 text-sm">
+          <input #caixa type="checkbox" class="size-4 accent-emerald-700"
+            [checked]="form.controls.status.value.includes(s)"
+            (change)="alternarStatus(s, caixa.checked)" />
+          {{ infoStatus[s].rotulo }}
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="flex flex-col gap-1">
+      <label for="f-faixa" class="text-sm font-medium text-slate-700">Faixa</label>
+      <select id="f-faixa" formControlName="faixa" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600">
+        <option value="">Todas</option>
+        @for (f of faixas; track f) {
+          <option [value]="f">{{ f }}</option>
+        }
+        <option [value]="semFaixa">Sem faixa</option>
+      </select>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="f-cpf" class="text-sm font-medium text-slate-700">CPF</label>
+      <input id="f-cpf" appCpf formControlName="cpf" aria-describedby="f-cpf-ajuda"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600" />
+      <p id="f-cpf-ajuda" class="text-xs text-slate-500">Filtra com o CPF completo.</p>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="f-valor-min" class="text-sm font-medium text-slate-700">Valor mínimo (R$)</label>
+      <input id="f-valor-min" appMoeda formControlName="valor_min"
+        class="rounded-md border border-slate-300 px-3 py-2 text-right text-sm tabular-nums focus:outline-2 focus:outline-emerald-600" />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="f-valor-max" class="text-sm font-medium text-slate-700">Valor máximo (R$)</label>
+      <input id="f-valor-max" appMoeda formControlName="valor_max"
+        class="rounded-md border border-slate-300 px-3 py-2 text-right text-sm tabular-nums focus:outline-2 focus:outline-emerald-600" />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="f-inicio" class="text-sm font-medium text-slate-700">Criadas a partir de</label>
+      <input id="f-inicio" type="date" formControlName="criada_de"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600" />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="f-fim" class="text-sm font-medium text-slate-700">Criadas até</label>
+      <input id="f-fim" type="date" formControlName="criada_ate"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600" />
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="f-ordem" class="text-sm font-medium text-slate-700">Ordenação</label>
+      <select id="f-ordem" formControlName="ordenacao" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600">
+        @for (o of ordenacoes; track o.valor) {
+          <option [value]="o.valor">{{ o.rotulo }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="flex items-end">
+      <button type="button" (click)="limparFiltros()"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600">
+        Limpar filtros
+      </button>
+    </div>
+  </div>
+</form>
+
+@if (estado() === 'erro') {
+  <div role="alert" class="mb-4 flex items-center justify-between gap-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+    <span>Não foi possível carregar a fila.</span>
+    <button type="button" (click)="tentarNovamente()" class="rounded border border-red-300 px-3 py-1 font-medium hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-red-700">
+      Tentar de novo
+    </button>
+  </div>
+}
+
+@if (estado() === 'carregando' && !itens().length) {
+  <p class="py-12 text-center text-sm text-slate-500">Carregando propostas…</p>
+} @else if (estado() === 'pronto' && !itens().length) {
+  <div class="rounded-xl border border-dashed border-slate-300 py-12 text-center text-sm text-slate-600">
+    Nenhuma proposta encontrada com estes filtros.
+  </div>
+} @else if (itens().length) {
+  <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <table class="w-full text-sm">
+      <caption class="sr-only">Propostas da agência</caption>
+      <thead class="border-b border-slate-200 bg-slate-50 text-left text-slate-600">
+        <tr>
+          <th scope="col" class="px-4 py-3 font-medium">Associado</th>
+          <th scope="col" class="px-4 py-3 font-medium">CPF</th>
+          <th scope="col" class="px-4 py-3 text-right font-medium">Valor</th>
+          <th scope="col" class="px-4 py-3 font-medium">Prazo</th>
+          <th scope="col" class="px-4 py-3 font-medium">Faixa</th>
+          <th scope="col" class="px-4 py-3 font-medium">Status</th>
+          <th scope="col" class="px-4 py-3 font-medium">Criada em</th>
+          <th scope="col" class="px-4 py-3 font-medium">Em análise por</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of itens(); track item.id) {
+          <tr class="border-b border-slate-100 hover:bg-slate-50">
+            <td class="px-4 py-3">
+              <a [routerLink]="['/propostas', item.id]"
+                class="font-medium text-emerald-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600">
+                {{ item.associado_nome }}
+              </a>
+            </td>
+            <td class="px-4 py-3 tabular-nums">{{ item.cpf }}</td>
+            <td class="px-4 py-3 text-right tabular-nums">{{ formatarReais(item.valor_solicitado) }}</td>
+            <td class="px-4 py-3">{{ item.prazo_meses }} meses</td>
+            <td class="px-4 py-3">{{ item.faixa ?? '—' }}</td>
+            <td class="px-4 py-3">
+              <span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium" [class]="infoStatus[item.status].classe">
+                {{ infoStatus[item.status].rotulo }}
+              </span>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ formatarDataHora(item.criado_em) }}</td>
+            <td class="px-4 py-3">
+              @if (item.reserva; as r) {
+                {{ r.titular }} <span class="text-slate-500">até {{ formatarHora(r.ate) }}</span>
+              } @else {
+                <span class="text-slate-400">—</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <nav aria-label="Paginação" class="mt-4 flex justify-between gap-4">
+    <button type="button" (click)="irParaPrimeiraPagina()" [disabled]="naPrimeiraPagina()"
+      class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40">
+      Primeira página
+    </button>
+    <button type="button" (click)="proximaPagina()" [disabled]="!proximoCursor()"
+      class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-40">
+      Próxima página
+    </button>
+  </nav>
+}

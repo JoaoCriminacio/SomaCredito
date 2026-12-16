@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard, perfilGuard, visitanteGuard } from './core/auth/auth.guard';
 import { Layout } from './shared/layout/layout';
+import { AuthService } from './core/auth/auth.service';
 
 export const routes: Routes = [
     {
@@ -14,9 +16,19 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: () => (inject(AuthService).usuario()?.perfil === 'OPERADOR' ? 'propostas' : 'propostas'),
+      },
+      {
         path: 'simulador',
         canActivate: [perfilGuard('OPERADOR')],
         loadComponent: () => import('./features/simulador/simulador').then((m) => m.Simulador),
+      },
+      {
+        path: 'propostas',
+        canActivate: [perfilGuard('OPERADOR', 'ANALISTA', 'GERENTE')],
+        loadComponent: () => import('./features/propostas/propostas').then((m) => m.Propostas),
       },
     ],
   },
