@@ -63,3 +63,25 @@ def test_perfil_sem_permissao(cliente):
     )
     assert r.status_code == 403
     assert r.json()["codigo"] == "SEM_PERMISSAO"
+
+
+def test_cors_aceita_origem_configurada(cliente):
+    r = cliente.options(
+        f"{API}/health/live",
+        headers={
+            "Origin": "http://localhost:8080",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:8080"
+
+
+def test_cors_recusa_origem_desconhecida(cliente):
+    r = cliente.options(
+        f"{API}/health/live",
+        headers={
+            "Origin": "http://site-malicioso.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert "access-control-allow-origin" not in r.headers

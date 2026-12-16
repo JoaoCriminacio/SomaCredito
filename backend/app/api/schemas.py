@@ -111,6 +111,7 @@ class ReservaSaida(BaseModel):
     proposta_id: uuid.UUID
     titular: str | None
     reservada_ate: datetime
+    agora_servidor: datetime
 
 
 class ReprovacaoEntrada(BaseModel):
@@ -171,6 +172,8 @@ class PropostaDetalhe(PropostaSaida):
     aprovacoes: list[AprovacaoSaida]
     pendencias: list[PendenciaSaida]
     reserva: ReservaInfo | None
+    agora_servidor: datetime
+    contrato_id: uuid.UUID | None = None
 
 
 class EventoHistorico(BaseModel):

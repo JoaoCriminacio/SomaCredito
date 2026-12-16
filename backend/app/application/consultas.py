@@ -20,6 +20,7 @@ from app.infra.modelos import (
     AprovacaoModelo,
     AssociadoModelo,
     AuditoriaModelo,
+    ContratoModelo,
     PendenciaModelo,
     PropostaModelo,
     PropostaParcelaModelo,
@@ -209,6 +210,10 @@ def detalhar_proposta(
         else None
     )
 
+    contrato_id = sessao.scalar(
+        select(ContratoModelo.id).where(ContratoModelo.proposta_id == p.id)
+    )
+
     registrar_auditoria(
         sessao,
         contexto,
@@ -257,6 +262,8 @@ def detalhar_proposta(
             {"descricao": d, "usuario": n, "em": em} for d, n, em in pendencias
         ],
         "reserva": {"titular": titular, "ate": p.reservada_ate} if titular else None,
+        "contrato_id": contrato_id,
+        "agora_servidor": agora,
     }
 
 

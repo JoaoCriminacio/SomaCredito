@@ -24,7 +24,14 @@ from app.api.schemas import (
     ReprovacaoEntrada,
     ReservaSaida,
 )
-from app.application import consultas, contratos, idempotencia, propostas, reservas
+from app.application import (
+    consultas,
+    contratos,
+    idempotencia,
+    propostas,
+    relogio,
+    reservas,
+)
 from app.application.auditoria import ContextoRequisicao
 from app.application.auth import UsuarioAutenticado
 from app.domain.cpf import mascarar_cpf
@@ -228,7 +235,12 @@ def reservar(
     sessao: Session = Depends(obter_sessao),
 ):
     p, nome = reservas.reservar(sessao, usuario, contexto, proposta_id)
-    return ReservaSaida(proposta_id=p.id, titular=nome, reservada_ate=p.reservada_ate)
+    return ReservaSaida(
+        proposta_id=p.id,
+        titular=nome,
+        reservada_ate=p.reservada_ate,
+        agora_servidor=relogio.agora(sessao),
+    )
 
 
 @router.delete("/{proposta_id}/reserva", status_code=204)

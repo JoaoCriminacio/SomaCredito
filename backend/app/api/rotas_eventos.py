@@ -35,6 +35,12 @@ async def eventos(
         description="access token (o EventSource do navegador não envia cabeçalhos)",
     ),
     last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
+    ultimo_id_url: int | None = Query(
+        default=None,
+        alias="last_event_id",
+        ge=0,
+        description="último id recebido, para quando o front abre uma conexão nova",
+    ),
 ):
     usuario = await asyncio.to_thread(_autenticar, token)
     if usuario.perfil not in PERFIS_PROPOSTA:
@@ -42,6 +48,8 @@ async def eventos(
 
     if last_event_id and last_event_id.isdigit():
         inicio = int(last_event_id)
+    elif ultimo_id_url is not None:
+        inicio = ultimo_id_url
     else:
         inicio = await asyncio.to_thread(ultimo_id_da_agencia, usuario.codigo_agencia)
 

@@ -1,6 +1,8 @@
+import os
 import uuid
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.erros import registrar_tratadores
 from app.api.health import router as health_router
@@ -17,6 +19,25 @@ app = FastAPI(
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
 )
+
+origens = [
+    o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()
+]
+if origens:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origens,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "If-Match",
+            "Idempotency-Key",
+            "Last-Event-ID",
+        ],
+        expose_headers=["ETag", "X-Request-Id"],
+    )
 
 registrar_tratadores(app)
 

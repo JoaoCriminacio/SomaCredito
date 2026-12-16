@@ -31,7 +31,7 @@ export function mensagemDoErro(erro: unknown): string {
     (corpo.codigo ? MENSAGENS_ERRO[corpo.codigo as CodigoErro] : undefined) ??
     corpo.mensagem ??
     'Erro inesperado.';
-  const protocolo = corpo.request_id ?? erro.headers.get('X-Request-ID');
+  const protocolo = corpo.request_id ?? erro.headers.get('X-Request-Id');
 
   return protocolo ? `${texto} (protocolo ${protocolo})` : texto;
 }

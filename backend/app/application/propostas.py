@@ -10,6 +10,7 @@ from app.application.acoes import aplicar_mudanca, carregar_para_acao, retrato
 from app.application.associados import buscar_por_cpf, para_dominio
 from app.application.auditoria import ContextoRequisicao, registrar_auditoria
 from app.application.auth import UsuarioAutenticado
+from app.application.eventos import registrar_evento
 from app.application.reservas import exigir_reserva, limpar_reserva
 from app.application.simulacoes import carregar_feriados, compromissos_do_associado
 from app.domain.calendario import data_liberacao as calcular_data_liberacao
@@ -414,6 +415,13 @@ def criar_proposta(
             "prazo_meses": prazo,
             "data_liberacao": data_liberacao,
         },
+    )
+    registrar_evento(
+        sessao,
+        codigo_agencia=proposta.codigo_agencia,
+        tipo="PROPOSTA_CRIADA",
+        proposta_id=proposta.id,
+        payload={"status": "RASCUNHO", "versao": 1},
     )
     sessao.commit()
     return proposta
