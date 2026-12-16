@@ -23,8 +23,15 @@ def _autenticar(token: str) -> UsuarioAutenticado:
 
 
 def _formatar(evento: dict) -> str:
-    dados = json.dumps(evento["payload"], default=str)
-    return f"id: {evento['id']}\nevent: {evento['tipo']}\ndata: {dados}\n\n"
+    dados = json.dumps(
+        {
+            "tipo": evento["tipo"],
+            "proposta_id": evento["proposta_id"],
+            **evento["payload"],
+        },
+        default=str,
+    )
+    return f"id: {evento['id']}\ndata: {dados}\n\n"
 
 
 @router.get("")

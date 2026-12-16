@@ -8,7 +8,7 @@ from app.application import relogio
 from app.application.acoes import carregar_para_acao, retrato
 from app.application.auditoria import ContextoRequisicao, registrar_auditoria
 from app.application.auth import UsuarioAutenticado
-from app.application.eventos import registrar_evento
+from app.application.eventos import estado_para_evento, registrar_evento
 from app.domain.erros import ErroDominio
 from app.domain.estados import AGUARDANDO_GERENTE, ESTADOS_RESERVAVEIS
 from app.infra.modelos import PropostaModelo, UsuarioModelo
@@ -108,7 +108,7 @@ def reservar(
         codigo_agencia=proposta.codigo_agencia,
         tipo="PROPOSTA_RESERVADA",
         proposta_id=proposta.id,
-        payload={"id": proposta.id, "titular": nome, "ate": proposta.reservada_ate},
+        payload=estado_para_evento(sessao, proposta, relogio.agora(sessao)),
     )
     sessao.commit()
     return proposta, nome
@@ -144,6 +144,6 @@ def liberar(
         codigo_agencia=proposta.codigo_agencia,
         tipo="PROPOSTA_RESERVA_LIBERADA",
         proposta_id=proposta.id,
-        payload={"id": proposta.id},
+        payload=estado_para_evento(sessao, proposta, relogio.agora(sessao)),
     )
     sessao.commit()

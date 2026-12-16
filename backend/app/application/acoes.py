@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.application import relogio
 from app.application.auditoria import ContextoRequisicao, registrar_auditoria
 from app.application.auth import UsuarioAutenticado
-from app.application.eventos import registrar_evento
+from app.application.eventos import estado_para_evento, registrar_evento
 from app.domain.erros import ErroDominio
 from app.domain.estados import ESTADOS_QUE_EXPIRAM, EXPIRADA, garantir_destino
 from app.infra.modelos import PropostaModelo
@@ -104,10 +104,5 @@ def aplicar_mudanca(
         codigo_agencia=proposta.codigo_agencia,
         tipo="PROPOSTA_ATUALIZADA",
         proposta_id=proposta.id,
-        payload={
-            "id": proposta.id,
-            "status": novo_status,
-            "versao": proposta.versao,
-            "acao": acao,
-        },
+        payload=estado_para_evento(sessao, proposta, relogio.agora(sessao)),
     )

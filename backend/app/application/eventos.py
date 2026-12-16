@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select, text
@@ -6,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.application.auditoria import para_json
 from app.infra.db import FabricaSessao
-from app.infra.modelos import EventoModelo
+from app.infra.modelos import EventoModelo, PropostaModelo, UsuarioModelo
 
 TRAVA_EVENTOS = 4242
 
@@ -45,7 +46,15 @@ def buscar_eventos(
             .order_by(EventoModelo.id)
             .limit(limite)
         ).all()
-        return [{"id": e.id, "tipo": e.tipo, "payload": e.payload} for e in eventos]
+        return [
+            {
+                "id": e.id,
+                "tipo": e.tipo,
+                "proposta_id": e.proposta_id,
+                "payload": e.payload,
+            }
+            for e in eventos
+        ]
 
 
 def ultimo_id_da_agencia(codigo_agencia: str) -> int:
@@ -55,3 +64,20 @@ def ultimo_id_da_agencia(codigo_agencia: str) -> int:
                 EventoModelo.codigo_agencia == codigo_agencia
             )
         )
+
+
+def estado_para_evento(
+    sessao: Session, proposta: PropostaModelo, agora: datetime
+) -> dict[str, Any]:
+
+    reserva = None
+    if (
+        proposta.reservada_por is not None
+        and proposta.reservada_ate is not None
+        and proposta.reservada_ate > agora
+    ):
+        titular = sessao.scalar(
+            select(UsuarioModelo.nome).where(UsuarioModelo.id == proposta.reservada_por)
+        )
+        reserva = {"titular": titular, "ate": proposta.reservada_ate}
+    return {"status": proposta.status, "versao": proposta.versao, "reserva": reserva}
