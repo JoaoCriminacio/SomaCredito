@@ -7,6 +7,7 @@ from app.api.health import router as health_router
 from app.api.rotas_admin import router as admin_router
 from app.api.rotas_associados import router as associados_router
 from app.api.rotas_auth import router as auth_router
+from app.api.rotas_eventos import router as eventos_router
 from app.api.rotas_propostas import router as propostas_router
 from app.api.rotas_simulacoes import router as simulacoes_router
 
@@ -31,6 +32,7 @@ async def request_id_middleware(request: Request, call_next):
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
+app.include_router(eventos_router, prefix="/api/v1")
 app.include_router(associados_router, prefix="/api/v1")
 app.include_router(simulacoes_router, prefix="/api/v1")
 app.include_router(propostas_router, prefix="/api/v1")
