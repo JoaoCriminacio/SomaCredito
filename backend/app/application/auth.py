@@ -20,9 +20,17 @@ DURACAO_REFRESH = timedelta(days=7)
 
 
 @dataclass(frozen=True)
+class DadosUsuario:
+    nome: str
+    perfil: str
+    codigo_agencia: str | None
+
+
+@dataclass(frozen=True)
 class Tokens:
     access_token: str
     refresh_token: str
+    usuario: DadosUsuario
 
 
 @dataclass(frozen=True)
@@ -66,7 +74,15 @@ def _emitir_tokens(sessao: Session, usuario: UsuarioModelo) -> Tokens:
         JWT_SECRET,
         algorithm=JWT_ALGORITMO,
     )
-    return Tokens(access_token=access, refresh_token=refresh)
+    return Tokens(
+        access_token=access,
+        refresh_token=refresh,
+        usuario=DadosUsuario(
+            nome=usuario.nome,
+            perfil=usuario.perfil,
+            codigo_agencia=usuario.codigo_agencia,
+        ),
+    )
 
 
 def login(sessao: Session, login: str, senha: str) -> Tokens:

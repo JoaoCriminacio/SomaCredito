@@ -7,6 +7,8 @@ def test_login_com_sucesso(cliente):
     tokens = fazer_login(cliente, "operador1")
     assert tokens["access_token"]
     assert tokens["refresh_token"]
+    assert tokens["usuario"]["perfil"] == "OPERADOR"
+    assert tokens["usuario"]["nome"] == "Operador 1"
 
 
 def test_login_com_senha_errada(cliente):
