@@ -3,11 +3,12 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding  } from '@angular/router';
 import { routes } from './app.routes';
 import { erroInterceptor } from './core/erros/erro.interceptor';
+import { authInterceptor } from './core/auth/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([erroInterceptor])),
+    provideHttpClient(withInterceptors([erroInterceptor, authInterceptor])),
   ]
 };

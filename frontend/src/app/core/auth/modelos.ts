@@ -6,6 +6,12 @@ export interface Usuario {
   codigo_agencia: string | null;
 }
 
+export interface Tokens {
+  access_token: string;
+  refresh_token: string;
+  usuario: Usuario;
+}
+
 export const NOMES_PERFIL: Record<Perfil, string> = {
   OPERADOR: 'Operador',
   ANALISTA: 'Analista',
