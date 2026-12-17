@@ -48,13 +48,13 @@ Fixado, o relógio não anda. Datas de liberação, vencimentos, expiração e r
 ## Testes
 
 ```bash
-docker compose -f docker-compose.yaml -f docker-compose.test.yaml run --rm tests
+docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm tests
 ```
 
 Roda primeiro os testes do frontend (Vitest) e, se passarem, os do backend (pytest) contra um PostgreSQL próprio em memória (`tmpfs`). Os dois estágios imprimem o relatório de cobertura no fim da saída (`pytest-cov` com `term-missing` no back, Vitest com `@vitest/coverage-v8` no front). Para ver a saída do front, inclusive a cobertura:
 
 ```bash
-docker compose -f docker-compose.yaml -f docker-compose.test.yaml logs tests-front
+docker compose -f docker-compose.yml -f docker-compose.test.yml logs tests-front
 ```
 
 Cobertura principal:
@@ -163,5 +163,5 @@ Usei IA durante todo o projeto, e descrevo aqui como.
 backend/    app/{domain,application,api,infra}, worker/, migrations/, tests/
 frontend/   src/app/{core,shared,pages}
 docs/adr/   decisões de arquitetura
-docker-compose.yaml, docker-compose.test.yaml, .env.example
+docker-compose.yml, docker-compose.test.yml, .env.example
 ```
