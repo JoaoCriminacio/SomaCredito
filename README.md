@@ -2,7 +2,7 @@
 
 Sistema de propostas de crédito para agências: simulação, análise com alçadas e reserva, contratação, pagamento de parcelas e liquidação antecipada, com atualização da fila em tempo real.
 
-**Stack:** Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic · PostgreSQL 16 · Angular (TypeScript strict) + Tailwind + Angular CDK · nginx · Docker Compose.
+**Stack:** Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic · PostgreSQL 17 · Angular 22 (TypeScript strict) + Tailwind + Angular CDK · nginx · Docker Compose.
 
 ## Pré-requisitos
 
@@ -19,7 +19,7 @@ docker compose up --build -d
 - Aplicação: http://localhost:8080
 - Documentação da API (Swagger): http://localhost:8080/api/docs
 
-Na primeira subida, o serviço `migrate` aplica as migrations e carrega o seed (usuários, associados do Anexo A e feriados) antes de a API e o worker subirem.
+Na primeira subida, o serviço `migrate` aplica as migrations e carrega o seed (usuários, associados e os feriados do Anexo A) antes de a API e o worker subirem.
 
 ### Usuários de teste
 
@@ -59,9 +59,9 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml logs tests-front
 
 Cobertura principal:
 
-- **Domínio (unitários):** os vetores de referência da seção 5.11, limites de valor e prazo, meses completos de associação, faixas, IOF, cronograma com arredondamento por etapa, calendário de dias úteis, liquidação e a máquina de estados completa.
-- **Integração (API + banco):** autenticação e rotação de refresh, fluxo completo até a liquidação, alçadas e segregação de funções, reserva (423), versão (409), idempotência, expiração pelo worker, auditoria append-only, feriados, consulta de auditoria sem CPF aberto e concorrência (duas decisões simultâneas sobre a mesma proposta).
-- **Frontend:** respostas fora de ordem no simulador, 409 sem perder o motivo digitado e renovação única de token com duas requisições simultâneas.
+- **Domínio (unitários):** os vetores de referência da seção 5.11, limites de valor e prazo, meses completos de associação, faixas, IOF, cronograma com arredondamento por etapa, vencimento nos dias 29, 30 e 31 em meses curtos, calendário de dias úteis, liquidação e a máquina de estados completa.
+- **Integração (API + banco):** autenticação e rotação de refresh, fluxo completo até a liquidação, alçadas e segregação de funções, cancelamento, reserva (423), versão (409), idempotência, expiração pelo worker, auditoria append-only, feriados, consulta de auditoria sem CPF aberto, tempo real (reconexão e isolamento entre agências) e concorrência (duas aprovações da mesma proposta e duas submissões para o mesmo CPF).
+- **Frontend:** respostas fora de ordem no simulador, 409 sem perder o motivo digitado, 423 com titular e prazo da reserva e renovação única de token com duas requisições simultâneas.
 
 ## Arquitetura
 
@@ -109,25 +109,25 @@ Resultado medido:
 
 | Consulta                            | p50    | p95     |
 | ----------------------------------- | ------ | ------- |
-| `?status=EM_ANALISE&faixa=A`        | 7,5 ms | 8,5 ms  |
-| `?status=REPROVADA`                 | 8,4 ms | 11,2 ms |
-| sem filtro (ordenação padrão)       | 8,3 ms | 9,2 ms  |
+| `?status=EM_ANALISE&faixa=A`        | 11 ms  | 17 ms   |
+| `?status=REPROVADA`                 | 11 ms  | 16 ms   |
+| sem filtro (ordenação padrão)       | 11 ms  | 16 ms   |
 
-O índice `propostas_fila_idx (codigo_agencia, status, criado_em, id)` atende o filtro por agência e status e a ordenação padrão (`criado_em DESC, id DESC`, lida de trás para frente) com paginação por cursor. O `EXPLAIN ANALYZE` da fila filtrada mostra `Index Scan using propostas_fila_idx` sem nó de `Sort`, em menos de 0,1 ms no banco; o restante do tempo é HTTP, autenticação e serialização.
+O índice `propostas_fila_idx (codigo_agencia, status, criado_em, id)` atende o filtro por agência e status e segue a ordenação padrão (`criado_em DESC, id DESC`) da paginação por cursor. Com a massa de 1.000 propostas, o `EXPLAIN ANALYZE` da fila filtrada mostra `Bitmap Index Scan on propostas_fila_idx` e uma ordenação em memória das poucas linhas encontradas, em cerca de 0,2 ms no banco. O restante do tempo é HTTP, autenticação e serialização.
 
 ## Decisões
 
 As decisões estão em `docs/adr/`. Os cinco pontos em aberto da seção 5.12:
 
-| Ponto em aberto                                         | ADR  |
-|---------------------------------------------------------|------|
-| Contagem de meses completos de associação               | 0004 |
-| Submissões simultâneas para o mesmo CPF                 | 0007 |
-| Mudança nos dados do associado em AGUARDANDO_GERENTE    | 0010 |
-| Feriado cadastrado depois de propostas já calculadas    | 0013 |
-| Liquidação em dia não útil                              | 0014 |
+| # | Ponto em aberto                                      | Decisão                                                               | ADR  |
+|---|------------------------------------------------------|-----------------------------------------------------------------------|------|
+| 1 | Feriado cadastrado ou removido depois                | O prazo já gravado não muda. A liberação usa a tabela do dia da contratação | 0013 |
+| 2 | Dados do associado mudam em AGUARDANDO_GERENTE       | O gerente aprova com os dados da submissão                            | 0010 |
+| 3 | Liquidação simulada em dia não útil                  | Calcula na data pedida e informa `dia_util: false`                    | 0014 |
+| 4 | Submissões simultâneas para o mesmo CPF              | Uma espera a outra, e a segunda soma a parcela da primeira            | 0007 |
+| 5 | Reserva que expira durante a aprovação               | Vale o instante da checagem, com a proposta travada                   | 0009 |
 
-Demais: 0001 stack · 0002 dinheiro em Decimal · 0003 domínio puro e relógio injetável · 0005 autenticação · 0006 relógio de avaliação · 0008 identificadores · 0009 reserva · 0011 tempo real · 0012 worker de expiração · 0015 frontend · 0016 tokens no frontend.
+Demais: 0001 stack · 0002 dinheiro em Decimal · 0003 domínio puro e relógio injetável · 0004 meses completos de associação · 0005 autenticação · 0006 relógio de avaliação · 0008 identificadores · 0011 tempo real · 0012 worker de expiração · 0015 frontend · 0016 tokens no frontend.
 
 ## Segurança e LGPD
 
@@ -146,6 +146,16 @@ Demais: 0001 stack · 0002 dinheiro em Decimal · 0003 domínio puro e relógio 
 - Com o relógio fixado, as reservas não expiram sozinhas (o tempo não anda). A tela consulta o servidor quando a contagem zera.
 - A paginação por cursor só avança. Voltar uma página usa o histórico do navegador (cada página é uma URL).
 - Score, faixa e parcelas são calculados na submissão, não no rascunho: o rascunho mostra "calculados ao submeter".
+- A simulação considera só os contratos ativos, e a submissão soma também as propostas em andamento. Por isso, uma simulação aprovável pode ser reprovada ao submeter.
+- Com o relógio fixado, a validade de 24 h da `Idempotency-Key` e a data dos registros de auditoria e do histórico continuam na hora real.
+- O nginx resolve o endereço da API ao iniciar. Se o container da API for recriado sozinho e mudar de IP, a aplicação responde 502 até `docker compose restart web`.
+
+## O que ficou faltando
+
+**Requisitos incompletos:**
+
+- **Gestão de usuários pelo ADMIN:** não há rota nem tela. Os usuários vêm só do seed.
+- **`X-Request-Id` recebido do cliente:** o nginx sempre gera um id novo e descarta o enviado. O worker também gera o próprio id a cada rodada, sem ligação com a requisição que submeteu a proposta.
 
 ## Uso de IA
 
@@ -153,14 +163,14 @@ Usei IA durante todo o projeto, e descrevo aqui como.
 
 **Claude (app), como mentor.** Desenvolvi o projeto em diálogo com o Claude, etapa por etapa: discutimos a arquitetura, a leitura das regras da especificação, as decisões registradas nos ADRs e os trade-offs de cada escolha. A partir das etapas de backend, ele também escreveu boa parte do código de cada etapa (rotas, casos de uso, testes e telas). Eu revisei, adaptei aos nomes e estruturas que já existiam no projeto, integrei e testei cada parte antes de seguir.
 
-**Claude Code.** Usei para investigar e corrigir bugs pontuais durante o desenvolvimento.
+**Claude Code.** Usei para investigar e corrigir bugs pontuais durante o desenvolvimento. No fim, usei também para conferir o projeto contra a especificação e fazer os ajustes encontrados, no código, nos testes e na documentação, um por vez e com a minha revisão antes de cada commit.
 
 **O que é meu.** As decisões de produto e de arquitetura foram tomadas por mim, com base nas explicações e alternativas discutidas. Cada etapa só foi adiante depois de rodar a suíte de testes e conferir o comportamento na tela. Estou preparado para explicar e alterar qualquer parte do código sem IA.
 
 ## Estrutura do repositório
 
 ```
-backend/    app/{domain,application,api,infra}, worker/, migrations/, tests/
+backend/    app/{domain,application,api,infra,worker}, migrations/, tests/
 frontend/   src/app/{core,shared,pages}
 docs/adr/   decisões de arquitetura
 docker-compose.yml, docker-compose.test.yml, .env.example
