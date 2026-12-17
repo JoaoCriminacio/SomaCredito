@@ -66,3 +66,44 @@ describe('MotivoDialogo – conflito de versão (409)', () => {
     expect(fechar).toHaveBeenCalledWith(true);
   });
 });
+
+describe('MotivoDialogo – proposta reservada (423)', () => {
+  it('mostra quem reservou e até que horas, e mantém o texto digitado', async () => {
+    const erro = new HttpErrorResponse({
+      status: 423,
+      error: {
+        codigo: 'PROPOSTA_RESERVADA',
+        detalhes: [{ campo: 'reserva', valor: { titular: 'Analista Um', ate: '2027-03-01T13:15:00+00:00' } }],
+      },
+    });
+    const dados: DadosMotivo = {
+      titulo: 'Reprovar proposta',
+      rotulo: 'Motivo da reprovação',
+      textoConfirmar: 'Reprovar',
+      obrigatorio: true,
+      executar: () => throwError(() => erro),
+      recarregar: vi.fn(),
+    };
+    TestBed.configureTestingModule({
+      imports: [MotivoDialogo],
+      providers: [
+        { provide: DIALOG_DATA, useValue: dados },
+        { provide: DialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(MotivoDialogo);
+    await fixture.whenStable();
+    const tela: HTMLElement = fixture.nativeElement;
+    const textarea = tela.querySelector('textarea')!;
+
+    textarea.value = MOTIVO;
+    textarea.dispatchEvent(new Event('input'));
+    tela.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await fixture.whenStable();
+
+    expect(tela.querySelector('[role="alert"]')?.textContent).toBe(
+      'Analista Um está analisando esta proposta até 10:15.',
+    );
+    expect(textarea.value).toBe(MOTIVO);
+  });
+});

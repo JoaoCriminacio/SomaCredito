@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, catchError, filter, finalize, forkJoin, interval, map, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AvisosService } from '../../core/avisos/avisos.service';
-import { codigoDoErro, detalhesDoErro, mensagemDoErro } from '../../core/erros/erro-api';
+import { codigoDoErro, mensagemDoErro } from '../../core/erros/erro-api';
 import { EventosService } from '../../core/eventos/eventos.service';
 import { EventoProposta } from '../../core/eventos/modelos';
 import { CronogramaTabela } from '../../shared/cronograma-tabela/cronograma-tabela';
@@ -15,6 +15,7 @@ import { formatarPercentual, formatarReais, formatarTaxa } from '../../shared/di
 import { motivoLegivel } from '../../shared/util/motivos';
 import { INFO_STATUS } from '../../shared/util/status';
 import { acoesDisponiveis } from './acoes';
+import { avisoDeReserva } from './aviso-reserva';
 import { Acao, ESTILO_ACAO, ItemHistorico, PropostaDetalhe, ROTULO_ACAO, ReservaResposta, SUCESSO_ACAO } from './modelos';
 import { DadosMotivo, MotivoDialogo } from './motivo-dialogo/motivo-dialogo';
 import { DetalhePropostaApi } from './detalhe-proposta.api';
@@ -215,10 +216,7 @@ export class DetalheProposta {
         ),
       );
     } else if (codigo === 'PROPOSTA_RESERVADA') {
-      const detalhes = detalhesDoErro(erro) as { titular?: string; ate?: string } | null;
-      this.aviso.set(
-        `${detalhes?.titular ?? 'Outra pessoa'} está analisando esta proposta até ${formatarHora(detalhes?.ate)}.`,
-      );
+      this.aviso.set(avisoDeReserva(erro));
     } else {
       this.avisos.erro(mensagemDoErro(erro));
     }

@@ -1,10 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { CodigoErro, MENSAGENS_ERRO } from './mensagens';
 
+export interface DetalheErroApi {
+  campo: string | null;
+  valor: unknown;
+}
+
 export interface CorpoErroApi {
   codigo?: string;
   mensagem?: string;
-  detalhes?: Record<string, unknown> | null;
+  detalhes?: DetalheErroApi[] | null;
   request_id?: string;
 }
 
@@ -18,8 +23,9 @@ export function codigoDoErro(erro: unknown): string | null {
   return erro instanceof HttpErrorResponse ? (corpoDoErro(erro).codigo ?? null) : null;
 }
 
-export function detalhesDoErro(erro: unknown): Record<string, unknown> | null {
-  return erro instanceof HttpErrorResponse ? (corpoDoErro(erro).detalhes ?? null) : null;
+export function valorDoDetalhe(erro: unknown, campo: string): unknown {
+  if (!(erro instanceof HttpErrorResponse)) return null;
+  return corpoDoErro(erro).detalhes?.find((detalhe) => detalhe.campo === campo)?.valor ?? null;
 }
 
 export function mensagemDoErro(erro: unknown): string {

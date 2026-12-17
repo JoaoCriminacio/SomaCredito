@@ -4,6 +4,7 @@ import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validatio
 import { Observable, finalize } from 'rxjs';
 import { codigoDoErro, mensagemDoErro } from '../../../core/erros/erro-api';
 import { INFO_STATUS } from '../../../shared/util/status';
+import { avisoDeReserva } from '../aviso-reserva';
 import { PropostaDetalhe } from '../modelos';
 
 export interface DadosMotivo {
@@ -75,7 +76,12 @@ export class MotivoDialogo {
   }
 
   private tratarErro(erro: unknown): void {
-    if (codigoDoErro(erro) !== 'CONFLITO_VERSAO') {
+    const codigo = codigoDoErro(erro);
+    if (codigo === 'PROPOSTA_RESERVADA') {
+      this.erro.set(avisoDeReserva(erro));
+      return;
+    }
+    if (codigo !== 'CONFLITO_VERSAO') {
       this.erro.set(mensagemDoErro(erro));
       return;
     }
