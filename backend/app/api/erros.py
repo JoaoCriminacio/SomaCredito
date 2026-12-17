@@ -30,6 +30,7 @@ STATUS_POR_CODIGO = {
     "NAO_ENCONTRADO": 404,
     "CONFLITO_VERSAO": 409,
     "PROPOSTA_RESERVADA": 423,
+    "FERIADO_JA_CADASTRADO": 409,
 }
 
 CODIGO_POR_STATUS_HTTP = {
@@ -69,7 +70,9 @@ def _mensagem_validacao(erros: list[dict]) -> str:
     ctx = e.get("ctx") or {}
     match e.get("type"):
         case "string_too_short":
-            return f"O campo {campo} deve ter pelo menos {ctx['min_length']} caracteres."
+            return (
+                f"O campo {campo} deve ter pelo menos {ctx['min_length']} caracteres."
+            )
         case "string_too_long":
             return f"O campo {campo} deve ter no máximo {ctx['max_length']} caracteres."
         case "missing":

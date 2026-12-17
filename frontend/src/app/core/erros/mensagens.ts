@@ -17,7 +17,8 @@ export type CodigoErro =
   | 'ALCADA_INSUFICIENTE'
   | 'NAO_ENCONTRADO'
   | 'CONFLITO_VERSAO'
-  | 'PROPOSTA_RESERVADA';
+  | 'PROPOSTA_RESERVADA'
+  | 'FERIADO_JA_CADASTRADO';
 
 export const MENSAGENS_ERRO: Readonly<Partial<Record<CodigoErro, string>>> = {
   NAO_AUTENTICADO: 'Sua sessão expirou. Entre novamente.',

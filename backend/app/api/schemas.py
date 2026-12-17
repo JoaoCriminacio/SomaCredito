@@ -9,9 +9,7 @@ from app.domain.calendario import FUSO_NEGOCIO
 
 DataHora = Annotated[
     datetime,
-    PlainSerializer(
-        lambda d: d.astimezone(FUSO_NEGOCIO).isoformat(), return_type=str
-    ),
+    PlainSerializer(lambda d: d.astimezone(FUSO_NEGOCIO).isoformat(), return_type=str),
 ]
 
 TextoMotivo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=20)]
@@ -228,3 +226,15 @@ class LiquidacaoSaida(BaseModel):
     dias: int
     juros: Decimal
     total: Decimal
+
+
+class FeriadoEntrada(BaseModel):
+    data: date
+    descricao: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+
+
+class FeriadoSaida(BaseModel):
+    data: date
+    descricao: str

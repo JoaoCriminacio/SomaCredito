@@ -70,9 +70,7 @@ def test_reprovar_com_motivo_curto(cliente, auth):
     )
     assert r.status_code == 422
     assert r.json()["codigo"] == "VALIDACAO_CAMPO"
-    assert (
-        r.json()["mensagem"] == "O campo motivo deve ter pelo menos 20 caracteres."
-    )
+    assert r.json()["mensagem"] == "O campo motivo deve ter pelo menos 20 caracteres."
 
 
 def test_terceira_pendencia_reprova(cliente, auth):
