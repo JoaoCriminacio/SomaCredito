@@ -18,7 +18,17 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: () => (inject(AuthService).usuario()?.perfil === 'OPERADOR' ? 'propostas' : 'propostas'),
+        redirectTo: () => (inject(AuthService).usuario()?.perfil === 'ADMIN' ? 'admin/feriados' : 'propostas'),
+      },
+      {
+        path: 'admin/feriados',
+        canActivate: [perfilGuard('ADMIN')],
+        loadComponent: () => import('./pages/admin-feriados/admin-feriados').then((m) => m.AdminFeriados),
+      },
+      {
+        path: 'admin/auditoria',
+        canActivate: [perfilGuard('ADMIN')],
+        loadComponent: () => import('./pages/admin-auditoria/admin-auditoria').then((m) => m.AdminAuditoria),
       },
       {
         path: 'simulador',

@@ -1,0 +1,87 @@
+<h1 class="mb-6 text-2xl font-semibold">Feriados</h1>
+
+<div class="grid gap-6 lg:grid-cols-[20rem_1fr]">
+  <form [formGroup]="form" (ngSubmit)="adicionar()" novalidate
+    class="flex flex-col gap-4 self-start rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="titulo-novo">
+    <h2 id="titulo-novo" class="text-base font-semibold">Novo feriado</h2>
+
+    <div class="flex flex-col gap-1">
+      <label for="f-data" class="text-sm font-medium text-slate-700">Data</label>
+      <input id="f-data" type="date" formControlName="data"
+        [attr.aria-invalid]="invalido('data')" [attr.aria-describedby]="invalido('data') ? 'f-data-erro' : null"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600 aria-invalid:border-red-500" />
+      @if (invalido('data')) {
+        <p id="f-data-erro" class="text-xs text-red-700">Informe a data.</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="f-descricao" class="text-sm font-medium text-slate-700">Descrição</label>
+      <input id="f-descricao" type="text" formControlName="descricao" maxlength="100"
+        [attr.aria-invalid]="invalido('descricao')" [attr.aria-describedby]="invalido('descricao') ? 'f-descricao-erro' : null"
+        class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600 aria-invalid:border-red-500" />
+      @if (invalido('descricao')) {
+        <p id="f-descricao-erro" class="text-xs text-red-700">Informe a descrição.</p>
+      }
+    </div>
+
+    @if (erroForm(); as erro) {
+      <p role="alert" class="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">{{ erro }}</p>
+    }
+
+    <button type="submit" [disabled]="salvando()" [attr.aria-busy]="salvando()"
+      class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60">
+      {{ salvando() ? 'Salvando…' : 'Adicionar' }}
+    </button>
+  </form>
+
+  <section aria-labelledby="titulo-lista" class="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <h2 id="titulo-lista" class="text-base font-semibold">Cadastrados</h2>
+      <div class="flex items-center gap-2">
+        <label for="f-ano" class="text-sm text-slate-700">Ano</label>
+        <select id="f-ano" #ano (change)="anoFiltro.set(ano.value)"
+          class="rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:outline-2 focus:outline-emerald-600">
+          <option value="">Todos</option>
+          @for (a of anos(); track a) {
+            <option [value]="a">{{ a }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (estado() === 'carregando') {
+      <p class="text-sm text-slate-500">Carregando…</p>
+    } @else if (estado() === 'erro') {
+      <p role="alert" class="text-sm text-red-800">Não foi possível carregar os feriados.</p>
+    } @else if (!visiveis().length) {
+      <p class="text-sm text-slate-500">Nenhum feriado cadastrado.</p>
+    } @else {
+      <ul class="divide-y divide-slate-100">
+        @for (f of visiveis(); track f.data) {
+          <li class="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
+            <span><span class="font-medium tabular-nums">{{ formatarData(f.data) }}</span> · {{ f.descricao }}</span>
+            @if (confirmandoRemocao() === f.data) {
+              <span role="group" [attr.aria-label]="'Confirmar remoção de ' + formatarData(f.data)" class="flex gap-2">
+                <button type="button" (click)="confirmandoRemocao.set(null)"
+                  class="rounded border border-slate-300 px-2 py-1 text-xs font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600">
+                  Manter
+                </button>
+                <button type="button" (click)="remover(f.data)" [disabled]="removendo() === f.data"
+                  class="rounded bg-red-700 px-2 py-1 text-xs font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60">
+                  Confirmar remoção
+                </button>
+              </span>
+            } @else {
+              <button type="button" (click)="confirmandoRemocao.set(f.data)"
+                [attr.aria-label]="'Remover feriado de ' + formatarData(f.data)"
+                class="rounded border border-red-300 px-2 py-1 text-xs font-medium text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600">
+                Remover
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>
