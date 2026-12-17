@@ -1,5 +1,14 @@
+import pytest
+
 from app.domain.cpf import formatar_cpf
-from tests.integracao.apoio import ANA, API, criar_proposta
+from tests.integracao.apoio import (
+    ANA,
+    API,
+    aprovar,
+    criar_proposta,
+    fixar_relogio,
+    submeter,
+)
 
 URL = f"{API}/auditoria"
 
@@ -48,6 +57,28 @@ def test_paginacao_por_cursor_nao_repete_nem_pula(cliente, auth):
 
     ids = [i["id"] for i in primeira["itens"] + segunda["itens"]]
     assert len(set(ids)) == 5
+
+
+@pytest.mark.parametrize("filtro", ["aprovar", "Aprovar", "PROPOSTA_APROVAR"])
+def test_filtra_acao_por_trecho_sem_diferenciar_maiusculas(cliente, auth, filtro):
+    fixar_relogio(cliente, "2027-03-01T10:00:00-03:00")
+    p = submeter(cliente, auth, criar_proposta(cliente, auth))
+    aprovar(cliente, auth, "analista1", p)
+
+    itens = cliente.get(URL, params={"acao": filtro}, headers=auth("admin")).json()[
+        "itens"
+    ]
+
+    assert [(i["acao"], i["entidade_id"]) for i in itens] == [
+        ("PROPOSTA_APROVAR", p["id"])
+    ]
+
+
+def test_filtro_de_acao_trata_curingas_como_texto(cliente, auth):
+    criar_proposta(cliente, auth)
+    for filtro in ("%", "PROPOSTA%CRIADA", "PROPOSTA_CRIAD_"):
+        r = cliente.get(URL, params={"acao": filtro}, headers=auth("admin"))
+        assert r.json()["itens"] == []
 
 
 def test_periodo_invertido_da_422(cliente, auth):

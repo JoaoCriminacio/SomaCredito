@@ -75,7 +75,7 @@ def listar_auditoria(
     if entidade_id:
         consulta = consulta.where(AuditoriaModelo.entidade_id == entidade_id)
     if acao:
-        consulta = consulta.where(AuditoriaModelo.acao == acao)
+        consulta = consulta.where(AuditoriaModelo.acao.icontains(acao, autoescape=True))
     if login:
         consulta = consulta.where(UsuarioModelo.login == login)
     if de:
