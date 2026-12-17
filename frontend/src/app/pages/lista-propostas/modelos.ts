@@ -1,4 +1,4 @@
-import { Status } from '../../shared/status';
+import { Status } from '../../shared/util/status';
 
 export interface ReservaItem {
   titular: string;

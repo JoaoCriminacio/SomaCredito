@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
 import { codigoDoErro, mensagemDoErro } from '../../../core/erros/erro-api';
-import { INFO_STATUS } from '../../../shared/status';
+import { INFO_STATUS } from '../../../shared/util/status';
 import { PropostaDetalhe } from '../modelos';
 
 export interface DadosMotivo {

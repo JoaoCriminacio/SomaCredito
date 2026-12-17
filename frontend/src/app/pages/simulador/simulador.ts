@@ -17,9 +17,9 @@ import {
   VALOR_MAXIMO,
   VALOR_MINIMO,
 } from './modelos';
-import { SimulacaoApi } from './simulacao.api';
-import { motivoLegivel } from '../../shared/motivos';
-import { formatarData } from '../../shared/datas';
+import { SimuladorApi } from './simulador.api';
+import { motivoLegivel } from '../../shared/util/motivos';
+import { formatarData } from '../../shared/util/datas';
 import { CronogramaTabela } from '../../shared/cronograma-tabela/cronograma-tabela';
 
 type Campo = 'cpf' | 'valor' | 'prazo' | 'data';
@@ -38,7 +38,7 @@ const CAMPO_DO_ERRO: Record<string, Campo> = {
   templateUrl: './simulador.html',
 })
 export class Simulador {
-  private readonly api = inject(SimulacaoApi);
+  private readonly api = inject(SimuladorApi);
   private readonly router = inject(Router);
   private readonly avisos = inject(AvisosService);
 

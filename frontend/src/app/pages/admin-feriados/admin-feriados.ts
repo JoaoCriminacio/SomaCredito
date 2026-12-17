@@ -3,7 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { finalize } from 'rxjs';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { mensagemDoErro } from '../../core/erros/erro-api';
-import { formatarData } from '../../shared/datas';
+import { formatarData } from '../../shared/util/datas';
 import { Feriado, AdminFeriadosApi } from './admin-feriados.api';
 
 @Component({

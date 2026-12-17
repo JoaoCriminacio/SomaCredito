@@ -1,5 +1,5 @@
 import { ParcelaCronograma } from '../../shared/cronograma-tabela/cronograma-tabela';
-import { Status } from '../../shared/status';
+import { Status } from '../../shared/util/status';
 
 export interface PropostaDetalhe {
   id: string;

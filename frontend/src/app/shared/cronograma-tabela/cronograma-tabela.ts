@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { formatarData } from '../datas';
+import { formatarData } from '../util/datas';
 import { formatarReais } from '../dinheiro/dinheiro';
 
 export interface ParcelaCronograma {

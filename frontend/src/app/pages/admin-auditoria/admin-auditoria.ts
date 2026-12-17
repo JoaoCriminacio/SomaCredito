@@ -5,7 +5,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { EMPTY, Subject, catchError, combineLatest, debounceTime, distinctUntilChanged, map, startWith, switchMap } from 'rxjs';
 import { mensagemDoErro } from '../../core/erros/erro-api';
-import { formatarDataHora } from '../../shared/datas';
+import { formatarDataHora } from '../../shared/util/datas';
 import { AdminAuditoriaApi, ItemAuditoria } from './admin-auditoria.api';
 
 const FILTROS = ['entidade', 'acao', 'usuario', 'de', 'ate'] as const;

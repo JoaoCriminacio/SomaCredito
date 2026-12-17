@@ -1,5 +1,5 @@
 import { Perfil } from '../../core/auth/modelos';
-import { Status } from '../../shared/status';
+import { Status } from '../../shared/util/status';
 import { Acao, PropostaDetalhe } from './modelos';
 
 const FINAIS: readonly Status[] = ['REPROVADA', 'CANCELADA', 'EXPIRADA', 'CONTRATADA'];

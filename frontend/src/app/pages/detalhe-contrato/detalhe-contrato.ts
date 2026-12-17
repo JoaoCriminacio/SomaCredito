@@ -7,7 +7,7 @@ import { EMPTY, catchError, filter, finalize, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { mensagemDoErro } from '../../core/erros/erro-api';
-import { formatarData, formatarDataHora } from '../../shared/datas';
+import { formatarData, formatarDataHora } from '../../shared/util/datas';
 import { formatarReais, formatarTaxa } from '../../shared/dinheiro/dinheiro';
 import { MascaraMoeda } from '../../shared/mascaras/mascara-moeda';
 import { DetalheContratoApi } from './detalhe-contrato.api';

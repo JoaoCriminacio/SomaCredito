@@ -5,7 +5,7 @@ import { ERRO_TRATADO_NA_TELA } from '../../core/erros/contexto';
 import { PropostaCriada, ResultadoSimulacao, SimulacaoEntrada } from './modelos';
 
 @Service()
-export class SimulacaoApi {
+export class SimuladorApi {
     private readonly http = inject(HttpClient);
 
     simular(entrada: SimulacaoEntrada): Observable<ResultadoSimulacao> {

@@ -14,11 +14,11 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
-import { formatarDataHora, formatarHora } from '../../shared/datas';
+import { formatarDataHora, formatarHora } from '../../shared/util/datas';
 import { formatarReais } from '../../shared/dinheiro/dinheiro';
 import { MascaraCpf } from '../../shared/mascaras/mascara-cpf';
 import { MascaraMoeda } from '../../shared/mascaras/mascara-moeda';
-import { INFO_STATUS, Status, TODOS_OS_STATUS } from '../../shared/status';
+import { INFO_STATUS, Status, TODOS_OS_STATUS } from '../../shared/util/status';
 import { ListaPropostasApi } from './lista-propostas.api';
 import { lerFiltros, mesmosParams, paraHttpParams, paraQueryParams } from './lista-propostas-url';
 import { FAIXAS, ItemPropostas, ORDENACAO_PADRAO, ORDENACOES, SEM_FAIXA } from './modelos';

@@ -10,10 +10,10 @@ import { codigoDoErro, detalhesDoErro, mensagemDoErro } from '../../core/erros/e
 import { EventosService } from '../../core/eventos/eventos.service';
 import { EventoProposta } from '../../core/eventos/modelos';
 import { CronogramaTabela } from '../../shared/cronograma-tabela/cronograma-tabela';
-import { formatarData, formatarDataHora, formatarHora } from '../../shared/datas';
+import { formatarData, formatarDataHora, formatarHora } from '../../shared/util/datas';
 import { formatarPercentual, formatarReais, formatarTaxa } from '../../shared/dinheiro/dinheiro';
-import { motivoLegivel } from '../../shared/motivos';
-import { INFO_STATUS } from '../../shared/status';
+import { motivoLegivel } from '../../shared/util/motivos';
+import { INFO_STATUS } from '../../shared/util/status';
 import { acoesDisponiveis } from './acoes';
 import { Acao, ESTILO_ACAO, ItemHistorico, PropostaDetalhe, ROTULO_ACAO, ReservaResposta, SUCESSO_ACAO } from './modelos';
 import { DadosMotivo, MotivoDialogo } from './motivo-dialogo/motivo-dialogo';

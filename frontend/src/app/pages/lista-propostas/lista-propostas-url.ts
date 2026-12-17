@@ -1,6 +1,6 @@
 import { HttpParams } from '@angular/common/http';
 import { ParamMap } from '@angular/router';
-import { Status } from '../../shared/status';
+import { Status } from '../../shared/util/status';
 import { ORDENACAO_PADRAO } from './modelos';
 
 export interface ValoresFiltro {
