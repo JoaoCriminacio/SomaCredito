@@ -178,16 +178,15 @@ def reenviar(
 @router.post("/{proposta_id}/cancelar", response_model=PropostaSaida)
 def cancelar(
     proposta_id: uuid.UUID,
-    entrada: CancelamentoEntrada,
     response: Response,
+    entrada: CancelamentoEntrada | None = None,
     usuario: UsuarioAutenticado = Depends(exigir_perfil("OPERADOR", "GERENTE")),
     contexto: ContextoRequisicao = Depends(contexto_requisicao),
     versao: int = Depends(versao_esperada),
     sessao: Session = Depends(obter_sessao),
 ):
-    p = propostas.cancelar(
-        sessao, usuario, contexto, proposta_id, versao, entrada.motivo
-    )
+    motivo = entrada.motivo if entrada else None
+    p = propostas.cancelar(sessao, usuario, contexto, proposta_id, versao, motivo)
     return _saida(sessao, p, response)
 
 
