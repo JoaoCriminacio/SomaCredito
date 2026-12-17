@@ -132,7 +132,7 @@ Demais: 0001 stack · 0002 dinheiro em Decimal · 0003 domínio puro e relógio 
 ## Segurança e LGPD
 
 - **CPF:** mascarado na fila e nos eventos de tempo real. Completo só no detalhe, e cada visualização gera `CPF_VISUALIZADO` na auditoria. A auditoria grava o CPF já mascarado. No front, o filtro por CPF não vai para a URL.
-- **Logs:** JSON, uma linha por requisição, com `request_id` (o mesmo do nginx e o "protocolo" mostrado ao usuário). Qualquer CPF é mascarado na linha final, e os parâmetros `cpf` e `token` são omitidos. O nginx registra o caminho sem a query string.
+- **Logs:** JSON, uma linha por requisição, com `request_id` (o mesmo do nginx e o "protocolo" mostrado ao usuário). O id vem do `X-Request-Id` do cliente, se for válido, ou é gerado pelo nginx. Qualquer CPF é mascarado na linha final, e os parâmetros `cpf` e `token` são omitidos. O nginx registra o caminho sem a query string.
 - **Autenticação:** JWT de 15 minutos em memória. Refresh opaco, guardado como hash e rotacionado a cada uso.
 - **Auditoria:** append-only, com trigger que bloqueia UPDATE e DELETE.
 - **CORS:** restrito às origens de `CORS_ORIGINS`.
@@ -155,7 +155,7 @@ Demais: 0001 stack · 0002 dinheiro em Decimal · 0003 domínio puro e relógio 
 **Requisitos incompletos:**
 
 - **Gestão de usuários pelo ADMIN:** não há rota nem tela. Os usuários vêm só do seed.
-- **`X-Request-Id` recebido do cliente:** o nginx sempre gera um id novo e descarta o enviado. O worker também gera o próprio id a cada rodada, sem ligação com a requisição que submeteu a proposta.
+- **`request_id` até o worker:** o worker gera o próprio id a cada rodada de expiração, sem ligação com a requisição que submeteu a proposta.
 
 ## Uso de IA
 
