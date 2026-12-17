@@ -7,7 +7,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 FROM builder AS test
 RUN uv sync --frozen --no-install-project
 COPY . .
-CMD [".venv/bin/pytest", "--cov=app"]
+CMD [".venv/bin/pytest", "--cov=app", "--cov-report=term-missing"]
 
 FROM python:3.12-slim
 WORKDIR /app

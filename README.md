@@ -51,7 +51,7 @@ Fixado, o relógio não anda. Datas de liberação, vencimentos, expiração e r
 docker compose -f docker-compose.yaml -f docker-compose.test.yaml run --rm tests
 ```
 
-Roda primeiro os testes do frontend (Vitest) e, se passarem, os do backend (pytest) contra um PostgreSQL próprio em memória (`tmpfs`). Para ver a saída do front quando ele falha:
+Roda primeiro os testes do frontend (Vitest) e, se passarem, os do backend (pytest) contra um PostgreSQL próprio em memória (`tmpfs`). Os dois estágios imprimem o relatório de cobertura no fim da saída (`pytest-cov` com `term-missing` no back, Vitest com `@vitest/coverage-v8` no front). Para ver a saída do front, inclusive a cobertura:
 
 ```bash
 docker compose -f docker-compose.yaml -f docker-compose.test.yaml logs tests-front
@@ -88,6 +88,32 @@ docker compose exec api python -m app.seed_massa
 ```
 
 Gera 1.000 propostas em estados variados, distribuídas em pelo menos 3 agências, com operadores próprios por agência (`massa.<agencia>`). Os valores vêm do mesmo cálculo de domínio da simulação (gerador com semente fixa, resultado reproduzível). Pode ser executado mais de uma vez sem duplicar os usuários.
+
+## Desempenho
+
+Requisito: listagem filtrada com p95 < 300 ms com a massa carregada, sem carga concorrente. Medição (200 chamadas sequenciais à fila filtrada, passando pelo nginx, após 20 de aquecimento):
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d "{\"login\":\"analista1\",\"senha\":\"$(grep '^SEED_SENHA_INICIAL=' .env | cut -d= -f2-)\"}" \
+  | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+
+for i in $(seq 200); do
+  curl -s -o /dev/null -w '%{time_total}\n' -H "Authorization: Bearer $TOKEN" \
+    'localhost:8080/api/v1/propostas?status=EM_ANALISE&faixa=A'
+done | sort -n | awk '{t[NR]=$1} END {printf "p95: %.0f ms\n", t[int(NR*0.95)]*1000}'
+```
+
+Resultado medido:
+
+| Consulta                            | p50    | p95     |
+| ----------------------------------- | ------ | ------- |
+| `?status=EM_ANALISE&faixa=A`        | 7,5 ms | 8,5 ms  |
+| `?status=REPROVADA`                 | 8,4 ms | 11,2 ms |
+| sem filtro (ordenação padrão)       | 8,3 ms | 9,2 ms  |
+
+O índice `propostas_fila_idx (codigo_agencia, status, criado_em, id)` atende o filtro por agência e status e a ordenação padrão (`criado_em DESC, id DESC`, lida de trás para frente) com paginação por cursor. O `EXPLAIN ANALYZE` da fila filtrada mostra `Index Scan using propostas_fila_idx` sem nó de `Sort`, em menos de 0,1 ms no banco; o restante do tempo é HTTP, autenticação e serialização.
 
 ## Decisões
 

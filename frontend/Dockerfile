@@ -6,7 +6,7 @@ RUN npm ci
 
 FROM deps AS test
 COPY . .
-CMD ["npx", "ng", "test", "--watch=false"]
+CMD ["npx", "ng", "test", "--watch=false", "--coverage"]
 
 FROM deps AS build
 COPY . .
