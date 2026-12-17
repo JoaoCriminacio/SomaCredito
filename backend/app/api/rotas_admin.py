@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.api.schemas import DataHora
 from app.application import relogio
 from app.application.expiracao import executar_expiracao
 from app.domain.calendario import FUSO_NEGOCIO
@@ -18,7 +19,7 @@ class RelogioEntrada(BaseModel):
 
 
 class RelogioSaida(BaseModel):
-    agora: datetime
+    agora: DataHora
     fixado: bool
 
 

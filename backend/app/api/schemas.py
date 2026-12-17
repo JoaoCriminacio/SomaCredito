@@ -3,7 +3,16 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, PlainSerializer, StringConstraints
+
+from app.domain.calendario import FUSO_NEGOCIO
+
+DataHora = Annotated[
+    datetime,
+    PlainSerializer(
+        lambda d: d.astimezone(FUSO_NEGOCIO).isoformat(), return_type=str
+    ),
+]
 
 TextoMotivo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=20)]
 TextoObrigatorio = Annotated[
@@ -102,16 +111,16 @@ class PropostaSaida(BaseModel):
     comprometimento: Decimal | None = None
     alcada: str | None = None
     motivo_reprovacao: str | None = None
-    submetida_em: datetime | None = None
-    expira_em: datetime | None = None
-    criado_em: datetime
+    submetida_em: DataHora | None = None
+    expira_em: DataHora | None = None
+    criado_em: DataHora
 
 
 class ReservaSaida(BaseModel):
     proposta_id: uuid.UUID
     titular: str | None
-    reservada_ate: datetime
-    agora_servidor: datetime
+    reservada_ate: DataHora
+    agora_servidor: DataHora
 
 
 class ReprovacaoEntrada(BaseModel):
@@ -128,7 +137,7 @@ class CancelamentoEntrada(BaseModel):
 
 class ReservaInfo(BaseModel):
     titular: str | None
-    ate: datetime
+    ate: DataHora
 
 
 class ItemFila(BaseModel):
@@ -141,8 +150,8 @@ class ItemFila(BaseModel):
     prazo_meses: int
     faixa: str | None
     alcada: str | None
-    criado_em: datetime
-    expira_em: datetime | None
+    criado_em: DataHora
+    expira_em: DataHora | None
     reserva: ReservaInfo | None
 
 
@@ -154,13 +163,13 @@ class PaginaFila(BaseModel):
 class AprovacaoSaida(BaseModel):
     etapa: int
     usuario: str
-    em: datetime
+    em: DataHora
 
 
 class PendenciaSaida(BaseModel):
     descricao: str
     usuario: str
-    em: datetime
+    em: DataHora
 
 
 class PropostaDetalhe(PropostaSaida):
@@ -172,7 +181,7 @@ class PropostaDetalhe(PropostaSaida):
     aprovacoes: list[AprovacaoSaida]
     pendencias: list[PendenciaSaida]
     reserva: ReservaInfo | None
-    agora_servidor: datetime
+    agora_servidor: DataHora
     contrato_id: uuid.UUID | None = None
     criado_por_mim: bool
     reservada_por_mim: bool
@@ -182,13 +191,13 @@ class EventoHistorico(BaseModel):
     id: int
     acao: str
     usuario: str | None
-    em: datetime
+    em: DataHora
     antes: dict[str, Any] | None
     depois: dict[str, Any] | None
 
 
 class ParcelaContratoSaida(ParcelaSaida):
-    paga_em: datetime | None
+    paga_em: DataHora | None
 
 
 class ContratoSaida(BaseModel):
@@ -200,8 +209,8 @@ class ContratoSaida(BaseModel):
     valor_parcela: Decimal
     iof_total: Decimal
     data_liberacao: date
-    criado_em: datetime
-    liquidado_em: datetime | None
+    criado_em: DataHora
+    liquidado_em: DataHora | None
     valor_liquidacao: Decimal | None
     parcelas_pagas: int
     parcelas: list[ParcelaContratoSaida]

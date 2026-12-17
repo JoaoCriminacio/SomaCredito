@@ -1,7 +1,14 @@
-FROM node:26.15.0-alpine AS build
+FROM node:26.15.0-alpine AS deps
 WORKDIR /app
+ENV CI=true NG_CLI_ANALYTICS=false
 COPY package.json package-lock.json ./
 RUN npm ci
+
+FROM deps AS test
+COPY . .
+CMD ["npx", "ng", "test", "--watch=false"]
+
+FROM deps AS build
 COPY . .
 RUN npx ng build --configuration production
 

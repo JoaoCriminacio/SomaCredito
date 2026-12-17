@@ -11,6 +11,11 @@ services:
       interval: 3s
       retries: 10
 
+  tests-front:
+    build:
+      context: ./frontend
+      target: test
+
   tests:
     build:
       context: ./backend
@@ -24,3 +29,5 @@ services:
     depends_on:
       db-test:
         condition: service_healthy
+      tests-front:
+        condition: service_completed_successfully

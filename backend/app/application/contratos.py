@@ -75,6 +75,7 @@ def contratar(
                 saldo=parcela.saldo,
             )
         )
+    sessao.flush()
 
     aplicar_mudanca(
         sessao,
