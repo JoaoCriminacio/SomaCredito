@@ -1,7 +1,9 @@
 from datetime import date
 from decimal import Decimal
 
-from app.domain.cronograma import gerar_cronograma
+import pytest
+
+from app.domain.cronograma import calcular_vencimentos, gerar_cronograma
 
 VETOR_1 = [
     (1, date(2027, 3, 31), "916.80", "150.00", "766.80", "9233.20"),
@@ -16,6 +18,13 @@ VETOR_1 = [
     (10, date(2027, 12, 31), "916.80", "40.05", "876.75", "1793.16"),
     (11, date(2028, 1, 31), "916.80", "26.90", "889.90", "903.26"),
     (12, date(2028, 2, 29), "916.81", "13.55", "903.26", "0.00"),
+]
+
+VETOR_3 = [
+    (1, date(2027, 2, 28), "700.00", "1150.49", "33849.51"),
+    (2, date(2027, 3, 28), "676.99", "1173.50", "32676.01"),
+    (3, date(2027, 4, 28), "653.52", "1196.97", "31479.04"),
+    (4, date(2027, 5, 28), "629.58", "1220.91", "30258.13"),
 ]
 
 
@@ -44,11 +53,63 @@ def test_vetor_3():
     parcelas = gerar_cronograma(
         Decimal("35000.00"), Decimal("2.00"), 24, date(2027, 1, 29)
     )
-    assert parcelas[0].valor == Decimal("1850.49")
+    assert len(parcelas) == 24
+    for parcela, (numero, venc, juros, amort, saldo) in zip(parcelas, VETOR_3):
+        assert parcela.numero == numero
+        assert parcela.vencimento == venc
+        assert parcela.juros == Decimal(juros)
+        assert parcela.amortizacao == Decimal(amort)
+        assert parcela.saldo == Decimal(saldo)
+    assert all(p.valor == Decimal("1850.49") for p in parcelas[:-1])
     assert parcelas[-1].valor == Decimal("1850.44")
-    assert parcelas[1].vencimento == date(2027, 3, 28)
-    assert (parcelas[0].juros, parcelas[0].amortizacao, parcelas[0].saldo) == (
-        Decimal("700.00"),
-        Decimal("1150.49"),
-        Decimal("33849.51"),
-    )
+    assert parcelas[-1].saldo == Decimal("0.00")
+    assert all(p.vencimento.day == 28 for p in parcelas)
+
+
+@pytest.mark.parametrize(
+    "liberacao, esperados",
+    [
+        pytest.param(
+            date(2026, 12, 30),
+            [date(2027, 1, 29), date(2027, 2, 28), date(2027, 3, 29)],
+            id="dia-29",
+        ),
+        pytest.param(
+            date(2027, 12, 30),
+            [date(2028, 1, 29), date(2028, 2, 29), date(2028, 3, 29)],
+            id="dia-29-bissexto",
+        ),
+        pytest.param(
+            date(2026, 12, 31),
+            [date(2027, 1, 30), date(2027, 2, 28), date(2027, 3, 30)],
+            id="dia-30",
+        ),
+        pytest.param(
+            date(2027, 12, 31),
+            [date(2028, 1, 30), date(2028, 2, 29), date(2028, 3, 30)],
+            id="dia-30-bissexto",
+        ),
+        pytest.param(
+            date(2027, 1, 1),
+            [
+                date(2027, 1, 31),
+                date(2027, 2, 28),
+                date(2027, 3, 31),
+                date(2027, 4, 30),
+            ],
+            id="dia-31",
+        ),
+        pytest.param(
+            date(2028, 1, 1),
+            [
+                date(2028, 1, 31),
+                date(2028, 2, 29),
+                date(2028, 3, 31),
+                date(2028, 4, 30),
+            ],
+            id="dia-31-bissexto",
+        ),
+    ],
+)
+def test_vencimento_em_mes_curto_volta_ao_dia_original(liberacao, esperados):
+    assert calcular_vencimentos(liberacao, len(esperados)) == esperados
