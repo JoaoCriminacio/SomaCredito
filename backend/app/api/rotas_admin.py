@@ -5,9 +5,9 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import contexto_requisicao, exigir_perfil
-from app.api.schemas import DataHora, FeriadoEntrada, FeriadoSaida
+from app.api.schemas import DataHora, FeriadoEntrada, FeriadoSaida, PaginaAuditoria
 from app.application import feriados, relogio
-from app.application.auditoria import ContextoRequisicao
+from app.application.auditoria import ContextoRequisicao, listar_auditoria
 from app.application.auth import UsuarioAutenticado
 from app.application.expiracao import executar_expiracao
 from app.domain.calendario import FUSO_NEGOCIO
@@ -36,6 +36,39 @@ def listar_feriados(
         FeriadoSaida(data=f.data, descricao=f.descricao)
         for f in feriados.listar(sessao, ano)
     ]
+
+
+@router.get("/auditoria", response_model=PaginaAuditoria)
+def consultar_auditoria(
+    entidade: str | None = Query(default=None, max_length=30),
+    entidade_id: str | None = Query(default=None, max_length=100),
+    acao: str | None = Query(default=None, max_length=50),
+    usuario: str | None = Query(default=None, max_length=100, description="login"),
+    de: date | None = Query(default=None),
+    ate: date | None = Query(default=None),
+    cursor: int | None = Query(default=None, ge=1),
+    limite: int = Query(default=50, ge=1, le=100),
+    _: UsuarioAutenticado = Depends(exigir_perfil("ADMIN")),
+    sessao: Session = Depends(obter_sessao),
+):
+    if de and ate and de > ate:
+        raise ErroDominio(
+            "VALIDACAO_CAMPO",
+            "A data inicial não pode ser depois da final.",
+            [{"campo": "de", "valor": de.isoformat()}],
+        )
+    itens, proximo = listar_auditoria(
+        sessao,
+        entidade=entidade,
+        entidade_id=entidade_id,
+        acao=acao,
+        login=usuario,
+        de=de,
+        ate=ate,
+        cursor=cursor,
+        limite=limite,
+    )
+    return PaginaAuditoria(itens=itens, proximo_cursor=proximo)
 
 
 @router.put(

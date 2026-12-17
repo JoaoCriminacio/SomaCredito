@@ -238,3 +238,22 @@ class FeriadoEntrada(BaseModel):
 class FeriadoSaida(BaseModel):
     data: date
     descricao: str
+
+
+class ItemAuditoria(BaseModel):
+    id: int
+    em: DataHora
+    usuario: str | None
+    login: str | None
+    acao: str
+    entidade: str
+    entidade_id: str | None
+    antes: dict[str, Any] | None
+    depois: dict[str, Any] | None
+    ip: str | None
+    request_id: str | None
+
+
+class PaginaAuditoria(BaseModel):
+    itens: list[ItemAuditoria]
+    proximo_cursor: str | None
