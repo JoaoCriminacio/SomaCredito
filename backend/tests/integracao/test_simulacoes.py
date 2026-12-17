@@ -1,4 +1,11 @@
-from tests.integracao.apoio import API, autenticar, fixar_relogio
+from tests.integracao.apoio import (
+    API,
+    autenticar,
+    contrato_do_vetor_1,
+    criar_proposta,
+    fixar_relogio,
+    submeter,
+)
 
 ANA, BRUNO, CARLA = "52998224725", "11144477735", "39053344705"
 
@@ -57,3 +64,25 @@ def test_associado_inexistente_na_simulacao(cliente):
     r = simular(cliente, "12345678909")
     assert r.status_code == 422
     assert r.json()["codigo"] == "ASSOCIADO_NAO_ENCONTRADO"
+
+
+def test_proposta_em_andamento_nao_entra_na_simulacao(cliente, auth):
+    fixar_relogio(cliente, "2027-03-01T10:00:00-03:00")
+    p = submeter(cliente, auth, criar_proposta(cliente, auth))
+    assert p["status"] == "EM_ANALISE"
+
+    assert simular(cliente, ANA).json()["comprometimento"] == "0.1410"
+
+
+def test_contrato_ativo_entra_na_simulacao(cliente, auth):
+    contrato_do_vetor_1(cliente, auth)
+
+    assert simular(cliente, ANA).json()["comprometimento"] == "0.2821"
+
+
+def test_submissao_soma_a_proposta_em_andamento(cliente, auth):
+    fixar_relogio(cliente, "2027-03-01T10:00:00-03:00")
+    submeter(cliente, auth, criar_proposta(cliente, auth))
+
+    p = submeter(cliente, auth, criar_proposta(cliente, auth))
+    assert p["comprometimento"] == "0.2821"

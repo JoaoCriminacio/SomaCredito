@@ -29,27 +29,32 @@ def carregar_feriados(sessao: Session) -> set[date]:
     return set(sessao.scalars(select(FeriadoModelo.data)).all())
 
 
-def compromissos_do_associado(
+def parcelas_de_contratos_ativos(
+    sessao: Session, associado_id: uuid.UUID
+) -> list[Decimal]:
+    return list(
+        sessao.scalars(
+            select(ContratoModelo.valor_parcela).where(
+                ContratoModelo.associado_id == associado_id,
+                ContratoModelo.status == "ATIVO",
+            )
+        ).all()
+    )
+
+
+def compromissos_para_submissao(
     sessao: Session,
     associado_id: uuid.UUID,
-    excluir_proposta_id: uuid.UUID | None = None,
+    excluir_proposta_id: uuid.UUID,
 ) -> list[Decimal]:
-    contratos = sessao.scalars(
-        select(ContratoModelo.valor_parcela).where(
-            ContratoModelo.associado_id == associado_id,
-            ContratoModelo.status == "ATIVO",
-        )
-    ).all()
-
     consulta = select(PropostaModelo.valor_parcela).where(
         PropostaModelo.associado_id == associado_id,
         PropostaModelo.status.in_(EM_ANDAMENTO),
         PropostaModelo.valor_parcela.is_not(None),
+        PropostaModelo.id != excluir_proposta_id,
     )
-    if excluir_proposta_id is not None:
-        consulta = consulta.where(PropostaModelo.id != excluir_proposta_id)
-
-    return list(contratos) + list(sessao.scalars(consulta).all())
+    em_andamento = list(sessao.scalars(consulta).all())
+    return parcelas_de_contratos_ativos(sessao, associado_id) + em_andamento
 
 
 def simular_para_cpf(
@@ -66,6 +71,6 @@ def simular_para_cpf(
         prazo,
         data_lib,
         hoje,
-        compromissos_do_associado(sessao, associado.id),
+        parcelas_de_contratos_ativos(sessao, associado.id),
     )
     return associado, data_lib, resultado

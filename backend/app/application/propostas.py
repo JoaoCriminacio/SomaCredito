@@ -12,7 +12,7 @@ from app.application.auditoria import ContextoRequisicao, registrar_auditoria
 from app.application.auth import UsuarioAutenticado
 from app.application.eventos import estado_para_evento, registrar_evento
 from app.application.reservas import exigir_reserva, limpar_reserva
-from app.application.simulacoes import carregar_feriados, compromissos_do_associado
+from app.application.simulacoes import carregar_feriados, compromissos_para_submissao
 from app.domain.calendario import data_liberacao as calcular_data_liberacao
 from app.domain.calendario import prazo_expiracao
 from app.domain.cpf import mascarar_cpf
@@ -122,7 +122,7 @@ def submeter(
 
     hoje, agora = relogio.hoje(sessao), relogio.agora(sessao)
     feriados = carregar_feriados(sessao)
-    compromissos = compromissos_do_associado(
+    compromissos = compromissos_para_submissao(
         sessao, associado.id, excluir_proposta_id=proposta.id
     )
 
@@ -306,7 +306,7 @@ def reenviar(sessao, usuario, contexto, proposta_id, versao) -> PropostaModelo:
     )
     hoje, agora = relogio.hoje(sessao), relogio.agora(sessao)
     feriados = carregar_feriados(sessao)
-    compromissos = compromissos_do_associado(
+    compromissos = compromissos_para_submissao(
         sessao, associado.id, excluir_proposta_id=proposta.id
     )
 
