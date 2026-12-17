@@ -121,7 +121,7 @@ def criar_proposta(
 def aprovar(
     proposta_id: uuid.UUID,
     response: Response,
-    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_ANALISE)),
+    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_PROPOSTA)),
     contexto: ContextoRequisicao = Depends(contexto_requisicao),
     versao: int = Depends(versao_esperada),
     sessao: Session = Depends(obter_sessao),
@@ -135,7 +135,7 @@ def reprovar(
     proposta_id: uuid.UUID,
     entrada: ReprovacaoEntrada,
     response: Response,
-    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_ANALISE)),
+    usuario: UsuarioAutenticado = Depends(exigir_perfil(*PERFIS_PROPOSTA)),
     contexto: ContextoRequisicao = Depends(contexto_requisicao),
     versao: int = Depends(versao_esperada),
     sessao: Session = Depends(obter_sessao),

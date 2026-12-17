@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import text
 
 from tests.integracao.apoio import (
@@ -18,7 +19,7 @@ def _em_dupla_aguardando_gerente(cliente, auth):
     p = submeter(
         cliente, auth, criar_proposta(cliente, auth, valor="60000.00", prazo=60)
     )
-    return aprovar(cliente, auth, "gerente1", p)  # → AGUARDANDO_GERENTE
+    return aprovar(cliente, auth, "gerente1", p)
 
 
 def test_versao_desatualizada_da_409(cliente, auth):
@@ -37,6 +38,48 @@ def test_mesmo_gerente_nas_duas_etapas(cliente, auth):
     r = acao(cliente, auth, "gerente1", p["id"], "aprovar", p["versao"])
     assert r.status_code == 403
     assert r.json()["codigo"] == "SEGREGACAO_FUNCOES"
+
+
+MOTIVO = {"motivo": "Renda declarada não foi comprovada"}
+
+
+@pytest.mark.parametrize("nome, corpo", [("aprovar", None), ("reprovar", MOTIVO)])
+@pytest.mark.parametrize(
+    "login, codigo",
+    [
+        ("operador1", "SEGREGACAO_FUNCOES"),
+        ("operador2", "ALCADA_INSUFICIENTE"),
+        ("admin", "SEM_PERMISSAO"),
+    ],
+)
+@pytest.mark.parametrize("segunda_etapa", [False, True])
+def test_quem_nao_pode_decidir(
+    cliente, auth, nome, corpo, login, codigo, segunda_etapa
+):
+    if segunda_etapa:
+        p = _em_dupla_aguardando_gerente(cliente, auth)
+    else:
+        fixar_relogio(cliente, "2027-03-01T10:00:00-03:00")
+        p = submeter(cliente, auth, criar_proposta(cliente, auth))
+
+    r = acao(cliente, auth, login, p["id"], nome, p["versao"], json=corpo)
+
+    assert r.status_code == 403
+    assert r.json()["codigo"] == codigo
+
+
+def test_operador_de_outra_agencia_recebe_404_ao_decidir(cliente, auth):
+    fixar_relogio(cliente, "2027-03-01T10:00:00-03:00")
+    p = submeter(cliente, auth, criar_proposta(cliente, auth))
+    r = acao(cliente, auth, "operador.outra", p["id"], "aprovar", p["versao"])
+    assert r.status_code == 404
+
+
+def test_analista_nao_reprova_na_segunda_etapa(cliente, auth):
+    p = _em_dupla_aguardando_gerente(cliente, auth)
+    r = acao(cliente, auth, "analista1", p["id"], "reprovar", p["versao"], json=MOTIVO)
+    assert r.status_code == 403
+    assert r.json()["codigo"] == "ALCADA_INSUFICIENTE"
 
 
 def test_analista_nao_atua_na_segunda_etapa(cliente, auth):

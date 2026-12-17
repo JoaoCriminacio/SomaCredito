@@ -40,6 +40,7 @@ from app.infra.modelos import (
 )
 
 MAX_PENDENCIAS = 3
+PERFIS_DECISAO = ("ANALISTA", "GERENTE")
 
 
 def id_usuario_sistema(sessao: Session) -> uuid.UUID:
@@ -159,19 +160,28 @@ def submeter(
     return proposta
 
 
+def exigir_alcada(proposta: PropostaModelo, usuario: UsuarioAutenticado) -> None:
+    if proposta.criado_por == usuario.id:
+        raise ErroDominio(
+            "SEGREGACAO_FUNCOES",
+            "Quem criou a proposta não pode aprová-la nem reprová-la.",
+        )
+    if usuario.perfil not in PERFIS_DECISAO:
+        raise ErroDominio(
+            "ALCADA_INSUFICIENTE", "A decisão exige um analista ou um gerente."
+        )
+    if proposta.status == AGUARDANDO_GERENTE and usuario.perfil != "GERENTE":
+        raise ErroDominio(
+            "ALCADA_INSUFICIENTE", "Nesta etapa, a decisão exige um gerente."
+        )
+
+
 def aprovar(sessao, usuario, contexto, proposta_id, versao) -> PropostaModelo:
     proposta = carregar_para_acao(sessao, usuario, proposta_id, versao)
     validar_transicao(proposta.status, "aprovar")
-    if proposta.criado_por == usuario.id:
-        raise ErroDominio(
-            "SEGREGACAO_FUNCOES", "Quem criou a proposta não pode aprová-la."
-        )
+    exigir_alcada(proposta, usuario)
 
     if proposta.status == AGUARDANDO_GERENTE:
-        if usuario.perfil != "GERENTE":
-            raise ErroDominio(
-                "ALCADA_INSUFICIENTE", "A segunda aprovação exige um gerente."
-            )
         primeiro_aprovador = sessao.scalar(
             select(AprovacaoModelo.usuario_id).where(
                 AprovacaoModelo.proposta_id == proposta.id, AprovacaoModelo.etapa == 1
@@ -222,14 +232,7 @@ def reprovar(
 ) -> PropostaModelo:
     proposta = carregar_para_acao(sessao, usuario, proposta_id, versao)
     validar_transicao(proposta.status, "reprovar")
-    if proposta.status == AGUARDANDO_GERENTE and usuario.perfil != "GERENTE":
-        raise ErroDominio(
-            "ALCADA_INSUFICIENTE", "Nesta etapa, só um gerente pode reprovar."
-        )
-    if proposta.criado_por == usuario.id:
-        raise ErroDominio(
-            "SEGREGACAO_FUNCOES", "Quem criou a proposta não pode reprová-la."
-        )
+    exigir_alcada(proposta, usuario)
 
     exigir_reserva(sessao, proposta, usuario)
     antes = retrato(proposta)
