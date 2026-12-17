@@ -4,7 +4,7 @@ from app.infra.modelos import AuditoriaModelo
 from tests.integracao.apoio import API
 
 DATA = "2027-07-09"
-URL = f"{API}/admin/feriados"
+URL = f"{API}/feriados"
 CORPO = {"data": DATA, "descricao": "Feriado de teste"}
 
 
@@ -38,7 +38,8 @@ def test_remover_inexistente_da_404(cliente, auth):
     assert cliente.delete(f"{URL}/2027-07-10", headers=auth("admin")).status_code == 404
 
 
-def test_so_admin_gerencia_feriados(cliente, auth):
+def test_qualquer_usuario_lista_mas_so_admin_gerencia_feriados(cliente, auth):
+    assert cliente.get(URL, headers=auth("analista1")).status_code == 200
     assert cliente.post(URL, json=CORPO, headers=auth("analista1")).status_code == 403
 
 

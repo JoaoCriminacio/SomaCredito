@@ -27,7 +27,7 @@ export class AdminAuditoriaApi {
     private readonly http = inject(HttpClient);
 
   listar(params: HttpParams): Observable<PaginaAuditoria> {
-    return this.http.get<PaginaAuditoria>('/api/v1/admin/auditoria', {
+    return this.http.get<PaginaAuditoria>('/api/v1/auditoria', {
       params,
       context: new HttpContext().set(ERRO_TRATADO_NA_TELA, true),
     });

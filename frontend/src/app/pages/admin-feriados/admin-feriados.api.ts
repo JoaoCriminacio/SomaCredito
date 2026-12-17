@@ -8,7 +8,7 @@ export interface Feriado {
   descricao: string;
 }
 
-const BASE = '/api/v1/admin/feriados';
+const BASE = '/api/v1/feriados';
 
 @Service()
 export class AdminFeriadosApi {

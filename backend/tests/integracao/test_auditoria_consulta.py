@@ -1,12 +1,12 @@
 from app.domain.cpf import formatar_cpf
 from tests.integracao.apoio import ANA, API, criar_proposta
 
-URL = f"{API}/admin/auditoria"
+URL = f"{API}/auditoria"
 
 
 def test_lista_mais_recentes_primeiro_e_filtra_por_entidade(cliente, auth):
     cliente.post(
-        f"{API}/admin/feriados",
+        f"{API}/feriados",
         json={"data": "2027-07-09", "descricao": "Feriado de teste"},
         headers=auth("admin"),
     )
@@ -25,7 +25,7 @@ def test_lista_mais_recentes_primeiro_e_filtra_por_entidade(cliente, auth):
 def test_paginacao_por_cursor_nao_repete_nem_pula(cliente, auth):
     for dia in range(1, 6):
         cliente.post(
-            f"{API}/admin/feriados",
+            f"{API}/feriados",
             json={"data": f"2027-08-0{dia}", "descricao": "Feriado de teste"},
             headers=auth("admin"),
         )
