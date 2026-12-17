@@ -9,7 +9,7 @@ Mudanças de status, reservas e novas propostas devem chegar aos usuários da me
 - `GET /eventos` usa SSE: cada conexão consulta a tabela a cada 0,5 s, filtrando pela agência do usuário.
 - Reconexão via `Last-Event-ID`; primeira conexão começa no último id existente.
 - Ping a cada 15 s; `--timeout-graceful-shutdown` limita a espera no desligamento.
-- O token vai na query string, pois o `EventSource` não envia cabeçalhos.
+- O token vai no `Authorization`, como nas outras rotas, ou na query string (`token`), pois o `EventSource` do navegador não envia cabeçalhos. Se vierem os dois, vale o cabeçalho.
 
 ## Consequências
 - Funciona com qualquer número de réplicas, sem broker.

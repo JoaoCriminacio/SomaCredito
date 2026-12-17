@@ -2,10 +2,11 @@ import asyncio
 import json
 import time
 
-from fastapi import APIRouter, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
+from fastapi.security import HTTPAuthorizationCredentials
 
-from app.api.deps import PERFIS_PROPOSTA
+from app.api.deps import PERFIS_PROPOSTA, esquema_bearer
 from app.application.auth import UsuarioAutenticado, autenticar_token
 from app.application.eventos import buscar_eventos, ultimo_id_da_agencia
 from app.domain.erros import ErroDominio
@@ -37,9 +38,12 @@ def _formatar(evento: dict) -> str:
 @router.get("")
 async def eventos(
     request: Request,
-    token: str = Query(
-        ...,
-        description="access token (o EventSource do navegador não envia cabeçalhos)",
+    credenciais: HTTPAuthorizationCredentials | None = Depends(esquema_bearer),
+    token_url: str | None = Query(
+        default=None,
+        alias="token",
+        description="access token, para o EventSource do navegador, que não envia "
+        "cabeçalhos; os demais clientes usam Authorization",
     ),
     last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
     ultimo_id_url: int | None = Query(
@@ -49,6 +53,9 @@ async def eventos(
         description="último id recebido, para quando o front abre uma conexão nova",
     ),
 ):
+    token = credenciais.credentials if credenciais else token_url
+    if not token:
+        raise ErroDominio("NAO_AUTENTICADO", "Autenticação necessária.")
     usuario = await asyncio.to_thread(_autenticar, token)
     if usuario.perfil not in PERFIS_PROPOSTA:
         raise ErroDominio("SEM_PERMISSAO", "Seu perfil não acompanha a fila.")
