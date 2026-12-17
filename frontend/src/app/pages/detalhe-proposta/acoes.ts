@@ -29,7 +29,7 @@ export function acoesDisponiveis(d: PropostaDetalhe, perfil: Perfil): Acao[] {
   }
 
   const podeCancelar = d.status === 'RASCUNHO' ? d.criado_por_mim : d.criado_por_mim || perfil === 'GERENTE';
-  if (podeCancelar) acoes.push('cancelar');
+  if (podeCancelar && d.status !== 'AGUARDANDO_GERENTE') acoes.push('cancelar');
 
   return acoes;
 }
