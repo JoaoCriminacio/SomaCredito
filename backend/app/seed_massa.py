@@ -1,7 +1,7 @@
 import random
 import secrets
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -9,6 +9,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.domain.calendario import FUSO_NEGOCIO, data_liberacao, prazo_expiracao
+from app.domain.cpf import cpf_valido
+from app.domain.estados import ESTADOS_QUE_EXPIRAM
 from app.domain.regras import Alcada
 from app.domain.simulacao import Associado, simular
 from app.infra.db import FabricaSessao
@@ -22,6 +24,9 @@ from app.infra.modelos import (
 from app.seed import gerar_hash
 
 QUANTIDADE = 1000
+QUANTIDADE_ASSOCIADOS = 20
+PRIMEIRA_BASE_CPF = 900_000_001
+MINUTOS_POR_DIA = 24 * 60
 AGENCIAS = ["073701", "073702", "073703"]
 STATUS = [
     "RASCUNHO",
@@ -33,6 +38,40 @@ STATUS = [
     "CANCELADA",
     "EXPIRADA",
 ]
+NOMES = ["Alice", "Caio", "Diego", "Elisa", "Fábio", "Gabriela", "Heitor", "Iara"]
+SOBRENOMES = ["Almeida", "Barros", "Castro", "Duarte", "Esteves", "Farias", "Gomes"]
+
+
+def gerar_cpf(base: int) -> str:
+    return next(cpf for dv in range(100) if cpf_valido(cpf := f"{base:09d}{dv:02d}"))
+
+
+def garantir_associados_da_massa(
+    sessao: Session, rng: random.Random
+) -> list[AssociadoModelo]:
+    linhas = [
+        {
+            "nome": f"{rng.choice(NOMES)} {rng.choice(SOBRENOMES)} (massa)",
+            "cpf": gerar_cpf(PRIMEIRA_BASE_CPF + i),
+            "data_associacao": date(2012, 1, 1) + timedelta(days=rng.randint(0, 5000)),
+            "renda": Decimal(rng.randint(300_000, 4_000_000)) / 100,
+            "possui_restricao": rng.random() < 0.1,
+        }
+        for i in range(QUANTIDADE_ASSOCIADOS)
+    ]
+    sessao.execute(
+        insert(AssociadoModelo)
+        .values(linhas)
+        .on_conflict_do_nothing(index_elements=["cpf"])
+    )
+    cpfs = [linha["cpf"] for linha in linhas]
+    return list(
+        sessao.scalars(
+            select(AssociadoModelo)
+            .where(AssociadoModelo.cpf.in_(cpfs))
+            .order_by(AssociadoModelo.cpf)
+        ).all()
+    )
 
 
 def garantir_operadores_da_massa(sessao: Session) -> dict[str, uuid.UUID]:
@@ -74,7 +113,7 @@ def main() -> None:
             print(f"massa já existe ({ja_existentes} propostas); nada a fazer")
             return
 
-        associados = sessao.scalars(select(AssociadoModelo)).all()
+        associados = garantir_associados_da_massa(sessao, rng)
         feriados = set(sessao.scalars(select(FeriadoModelo.data)).all())
         agora = datetime.now(UTC)
 
@@ -94,7 +133,10 @@ def main() -> None:
             valor = Decimal(rng.randint(100_000, 15_000_000)) / 100
             prazo = rng.randint(6, 60)
             status = rng.choice(STATUS)
-            criado_em = agora - timedelta(minutes=rng.randint(0, 90 * 24 * 60))
+            dias = 5 if status in ESTADOS_QUE_EXPIRAM else 90
+            criado_em = agora - timedelta(
+                minutes=rng.randint(121, dias * MINUTOS_POR_DIA)
+            )
             referencia = criado_em.astimezone(FUSO_NEGOCIO).date()
             liberacao = data_liberacao(referencia, feriados)
             proposta_id = uuid.uuid4()

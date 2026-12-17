@@ -87,7 +87,7 @@ navegador ──▶ nginx (web, :8080) ──┬──▶ arquivos do Angular
 docker compose exec api python -m app.seed_massa
 ```
 
-Gera 1.000 propostas em estados variados, distribuídas em pelo menos 3 agências, com operadores próprios por agência (`massa.<agencia>`). Os valores vêm do mesmo cálculo de domínio da simulação (gerador com semente fixa, resultado reproduzível). Pode ser executado mais de uma vez sem duplicar os usuários.
+Gera 1.000 propostas em estados variados, distribuídas em pelo menos 3 agências, com operadores próprios por agência (`massa.<agencia>`) e 20 associados fictícios próprios, para não consumir o limite de comprometimento da Ana, do Bruno e da Carla. As propostas em andamento são dos últimos 5 dias, para não expirarem logo após a carga. Os valores vêm do mesmo cálculo de domínio da simulação (gerador com semente fixa, resultado reproduzível). Pode ser executado mais de uma vez sem duplicar os dados.
 
 ## Desempenho
 
