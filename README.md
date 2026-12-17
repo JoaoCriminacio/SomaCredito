@@ -163,5 +163,5 @@ Usei IA durante todo o projeto, e descrevo aqui como.
 backend/    app/{domain,application,api,infra}, worker/, migrations/, tests/
 frontend/   src/app/{core,shared,pages}
 docs/adr/   decisões de arquitetura
-docker-compose.yml, docker-compose.test.yml, .env.example
+docker-compose.yaml, docker-compose.test.yaml, .env.example
 ```
