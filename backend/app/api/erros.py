@@ -58,17 +58,37 @@ async def tratar_erro_dominio(request: Request, erro: ErroDominio) -> JSONRespon
     )
 
 
+MENSAGEM_VALIDACAO_GENERICA = "Um ou mais campos são inválidos."
+
+
+def _mensagem_validacao(erros: list[dict]) -> str:
+    if len(erros) != 1:
+        return MENSAGEM_VALIDACAO_GENERICA
+    e = erros[0]
+    campo = str(e["loc"][-1]) if e.get("loc") else "informado"
+    ctx = e.get("ctx") or {}
+    match e.get("type"):
+        case "string_too_short":
+            return f"O campo {campo} deve ter pelo menos {ctx['min_length']} caracteres."
+        case "string_too_long":
+            return f"O campo {campo} deve ter no máximo {ctx['max_length']} caracteres."
+        case "missing":
+            return f"O campo {campo} é obrigatório."
+    return MENSAGEM_VALIDACAO_GENERICA
+
+
 async def tratar_erro_validacao(
     request: Request, erro: RequestValidationError
 ) -> JSONResponse:
+    erros = erro.errors()
     detalhes = [
         {"campo": str(e["loc"][-1]) if e.get("loc") else None, "valor": e.get("input")}
-        for e in erro.errors()
+        for e in erros
     ]
     return JSONResponse(
         status_code=422,
         content=_corpo(
-            request, "VALIDACAO_CAMPO", "Um ou mais campos são inválidos.", detalhes
+            request, "VALIDACAO_CAMPO", _mensagem_validacao(erros), detalhes
         ),
     )
 

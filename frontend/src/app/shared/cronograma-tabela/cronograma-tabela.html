@@ -1,0 +1,27 @@
+<div class="overflow-x-auto">
+  <table class="w-full text-sm tabular-nums">
+    <caption class="mb-2 text-left text-sm font-medium text-slate-700">{{ legenda() }}</caption>
+    <thead class="border-b border-slate-200 text-left text-slate-500">
+      <tr>
+        <th scope="col" class="py-2 pr-4">Nº</th>
+        <th scope="col" class="py-2 pr-4">Vencimento</th>
+        <th scope="col" class="py-2 pr-4 text-right">Parcela</th>
+        <th scope="col" class="py-2 pr-4 text-right">Juros</th>
+        <th scope="col" class="py-2 pr-4 text-right">Amortização</th>
+        <th scope="col" class="py-2 text-right">Saldo</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of parcelas(); track p.numero) {
+        <tr class="border-b border-slate-100">
+          <td class="py-1.5 pr-4">{{ p.numero }}</td>
+          <td class="py-1.5 pr-4">{{ formatarData(p.vencimento) }}</td>
+          <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.valor) }}</td>
+          <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.juros) }}</td>
+          <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.amortizacao) }}</td>
+          <td class="py-1.5 text-right">{{ formatarReais(p.saldo) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

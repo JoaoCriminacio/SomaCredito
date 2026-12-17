@@ -1,0 +1,160 @@
+<a routerLink="/propostas"
+  class="mb-4 inline-block text-sm font-medium text-emerald-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600">
+  ← Fila de propostas
+</a>
+
+@switch (estado()) {
+  @case ('carregando') {
+    <p class="py-12 text-center text-sm text-slate-500">Carregando proposta…</p>
+  }
+  @case ('nao-encontrada') {
+    <p class="rounded-xl border border-dashed border-slate-300 py-12 text-center text-sm text-slate-600">Proposta não encontrada.</p>
+  }
+  @case ('erro') {
+    <div role="alert" class="flex items-center justify-between gap-4 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+      <span>Não foi possível carregar a proposta.</span>
+      <button type="button" (click)="recarregarManual()" class="rounded border border-red-300 px-3 py-1 font-medium hover:bg-red-100">Tentar de novo</button>
+    </div>
+  }
+}
+
+@if (detalhe(); as d) {
+  <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold">{{ d.associado_nome }}</h1>
+      <p class="text-sm text-slate-600 tabular-nums">CPF {{ d.cpf }} · Versão {{ d.versao }}</p>
+    </div>
+    <span class="rounded-full px-3 py-1 text-sm font-medium" [class]="infoStatus[d.status].classe">
+      {{ infoStatus[d.status].rotulo }}
+    </span>
+  </header>
+
+  <div aria-live="polite" class="flex flex-col gap-3">
+    @if (aviso(); as mensagem) {
+      <p class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{{ mensagem }}</p>
+    }
+    @if (alteradaPorOutro()) {
+      <div class="my-4 flex items-center justify-between gap-4 rounded-md border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900">
+        <span>Esta proposta foi alterada por outra pessoa.</span>
+        <button type="button" (click)="recarregarManual()"
+          class="rounded border border-sky-300 px-3 py-1 font-medium hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-sky-700">
+          Ver versão atual
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (d.reserva; as r) {
+    <section aria-label="Reserva" class="my-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-3 text-sm">
+      <span>
+        @if (d.reservada_por_mim) {
+          <strong>Você</strong> está analisando esta proposta.
+        } @else {
+          <strong>{{ r.titular }}</strong> está analisando esta proposta.
+        }
+      </span>
+      <span class="tabular-nums text-slate-600">
+        @if (restanteReservaMs() > 0) {
+          Tempo restante: <strong aria-live="off">{{ restanteReserva() }}</strong>
+        } @else {
+          Reserva encerrada
+        }
+      </span>
+    </section>
+  }
+
+  @if (acoes().length) {
+    <div role="group" aria-label="Ações da proposta" class="my-6 flex flex-wrap gap-3">
+      @for (acao of acoes(); track acao) {
+        <button type="button" [class]="estiloAcao[acao]" [disabled]="executando() !== null"
+          [attr.aria-busy]="executando() === acao" (click)="executarAcao(acao)">
+          {{ executando() === acao ? 'Aguarde…' : rotuloAcao[acao] }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (d.motivo_reprovacao) {
+    <p class="mb-6 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+      <strong>Motivo da reprovação:</strong> {{ motivoLegivel(d.motivo_reprovacao) }}
+    </p>
+  }
+
+  @if (d.contrato_id) {
+    <p class="mb-6 text-sm">
+      <a [routerLink]="['/contratos', d.contrato_id]" class="font-medium text-emerald-800 underline-offset-2 hover:underline">Ver contrato</a>
+    </p>
+  }
+
+  <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <div class="flex min-w-0 flex-col gap-6">
+      <section aria-labelledby="titulo-dados" class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 id="titulo-dados" class="mb-4 text-lg font-semibold">Dados da proposta</h2>
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+          <div><dt class="text-slate-500">Valor solicitado</dt><dd class="font-medium tabular-nums">{{ formatarReais(d.valor_solicitado) }}</dd></div>
+          <div><dt class="text-slate-500">Prazo</dt><dd class="font-medium">{{ d.prazo_meses }} meses</dd></div>
+          <div><dt class="text-slate-500">Liberação</dt><dd class="font-medium">{{ formatarData(d.data_liberacao) }}</dd></div>
+          @if (d.status === 'RASCUNHO') {
+            <div class="col-span-full"><dt class="text-slate-500">Score, taxa e parcelas</dt><dd class="font-medium">Calculados ao submeter</dd></div>
+          } @else {
+            <div><dt class="text-slate-500">Score</dt><dd class="font-medium">{{ d.score ?? '—' }}</dd></div>
+            <div><dt class="text-slate-500">Faixa</dt><dd class="font-medium">{{ d.faixa ?? '—' }}</dd></div>
+            <div><dt class="text-slate-500">Taxa mensal</dt><dd class="font-medium">{{ formatarPercentual(d.taxa_mensal) }}</dd></div>
+            <div><dt class="text-slate-500">Parcela</dt><dd class="font-medium tabular-nums">{{ formatarReais(d.valor_parcela) }}</dd></div>
+            <div><dt class="text-slate-500">IOF</dt><dd class="font-medium tabular-nums">{{ formatarReais(d.iof_total) }}</dd></div>
+            <div><dt class="text-slate-500">Valor líquido</dt><dd class="font-medium tabular-nums">{{ formatarReais(d.valor_liquido) }}</dd></div>
+            <div><dt class="text-slate-500">Comprometimento</dt><dd class="font-medium">{{ formatarPercentual(d.comprometimento) }}</dd></div>
+            <div><dt class="text-slate-500">Alçada</dt><dd class="font-medium">{{ d.alcada ?? '—' }}</dd></div>
+            <div><dt class="text-slate-500">Expira em</dt><dd class="font-medium">{{ formatarDataHora(d.expira_em) }}</dd></div>
+          }
+          <div><dt class="text-slate-500">Criada em</dt><dd class="font-medium">{{ formatarDataHora(d.criado_em) }}</dd></div>
+          <div><dt class="text-slate-500">Pendências</dt><dd class="font-medium">{{ d.quantidade_pendencias }} de 3</dd></div>
+        </dl>
+      </section>
+
+      @if (d.parcelas.length) {
+        <section class="rounded-xl border border-slate-200 bg-white p-5">
+          <app-cronograma-tabela [parcelas]="d.parcelas" />
+        </section>
+      }
+    </div>
+
+    <aside class="flex flex-col gap-6">
+      <section aria-labelledby="titulo-aprovacoes" class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 id="titulo-aprovacoes" class="mb-3 text-base font-semibold">Aprovações</h2>
+        @if (d.aprovacoes.length) {
+          <ul class="flex flex-col gap-2 text-sm">
+            @for (a of d.aprovacoes; track a.etapa) {
+              <li><strong>Etapa {{ a.etapa }}</strong>: {{ a.usuario }}<br /><span class="text-slate-500">{{ formatarDataHora(a.em) }}</span></li>
+            }
+          </ul>
+        } @else {
+          <p class="text-sm text-slate-500">Nenhuma ainda.</p>
+        }
+      </section>
+
+      @if (d.pendencias.length) {
+        <section aria-labelledby="titulo-pendencias" class="rounded-xl border border-slate-200 bg-white p-5">
+          <h2 id="titulo-pendencias" class="mb-3 text-base font-semibold">Pendências</h2>
+          <ul class="flex flex-col gap-3 text-sm">
+            @for (p of d.pendencias; track $index) {
+              <li>{{ p.descricao }}<br /><span class="text-slate-500">{{ p.usuario }} · {{ formatarDataHora(p.em) }}</span></li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section aria-labelledby="titulo-historico" class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 id="titulo-historico" class="mb-3 text-base font-semibold">Histórico</h2>
+        <ol class="flex flex-col gap-3 border-l border-slate-200 pl-4 text-sm">
+          @for (h of historico(); track $index) {
+            <li>
+              <span class="font-medium">{{ h.acao }}</span>
+              <br /><span class="text-slate-500">{{ h.usuario ?? 'Sistema' }} · {{ formatarDataHora(h.em) }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+    </aside>
+  </div>
+}

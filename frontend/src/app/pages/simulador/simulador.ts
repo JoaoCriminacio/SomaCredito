@@ -20,6 +20,7 @@ import {
 import { SimulacaoApi } from './simulacao.api';
 import { motivoLegivel } from '../../shared/motivos';
 import { formatarData } from '../../shared/datas';
+import { CronogramaTabela } from '../../shared/cronograma-tabela/cronograma-tabela';
 
 type Campo = 'cpf' | 'valor' | 'prazo' | 'data';
 
@@ -32,7 +33,7 @@ const CAMPO_DO_ERRO: Record<string, Campo> = {
 };
 
 @Component({
-  imports: [ReactiveFormsModule, MascaraCpf, MascaraMoeda],
+  imports: [ReactiveFormsModule, MascaraCpf, MascaraMoeda, CronogramaTabela],
   selector: 'app-simulador',
   templateUrl: './simulador.html',
 })

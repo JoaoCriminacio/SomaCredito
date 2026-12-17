@@ -30,6 +30,11 @@ export const routes: Routes = [
         canActivate: [perfilGuard('OPERADOR', 'ANALISTA', 'GERENTE')],
         loadComponent: () => import('./pages/lista-propostas/lista-propostas').then((m) => m.ListaPropostas),
       },
+      {
+        path: 'propostas/:id',
+        canActivate: [perfilGuard('OPERADOR', 'ANALISTA', 'GERENTE')],
+        loadComponent: () => import('./pages/detalhe-proposta/detalhe-proposta').then((m) => m.DetalheProposta),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

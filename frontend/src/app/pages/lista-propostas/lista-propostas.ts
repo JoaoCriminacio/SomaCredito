@@ -107,7 +107,7 @@ export class ListaPropostas {
       .subscribe((pagina) => {
         this.itens.set(pagina.itens);
         this.proximoCursor.set(pagina.proximo_cursor);
-        this.estado.set('pronto');
+        this.novas.set(new Set());
         this.foraDoFiltro.set(new Set());
         this.estado.set('pronto');
 
