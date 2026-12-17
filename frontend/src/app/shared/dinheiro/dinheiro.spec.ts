@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centavosParaDecimal, decimalParaCentavos, formatarPercentual, formatarReais } from './dinheiro';
+import { centavosParaDecimal, decimalParaCentavos, formatarPercentual, formatarReais, formatarTaxa } from './dinheiro';
 
 describe('dinheiro', () => {
   it('monta o decimal a partir dos dígitos digitados', () => {
@@ -17,5 +17,7 @@ describe('dinheiro', () => {
     expect(formatarReais('150000.00')).toBe('R$ 150.000,00');
     expect(formatarPercentual('0.0189')).toBe('1,89%');
     expect(formatarPercentual('0.3500')).toBe('35,00%');
+    expect(formatarTaxa('1.50')).toBe('1,50%');
+    expect(formatarTaxa(null)).toBe('—');
   });
 });

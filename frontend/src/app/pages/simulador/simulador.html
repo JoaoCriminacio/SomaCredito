@@ -79,7 +79,7 @@
       <dl class="mb-6 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
         <div><dt class="text-slate-500">Score</dt><dd class="font-medium">{{ r.score }}</dd></div>
         <div><dt class="text-slate-500">Faixa</dt><dd class="font-medium">{{ r.faixa ?? '—' }}</dd></div>
-        <div><dt class="text-slate-500">Taxa mensal</dt><dd class="font-medium">{{ formatarPercentual(r.taxa_mensal) }}</dd></div>
+        <div><dt class="text-slate-500">Taxa mensal</dt><dd class="font-medium">{{ formatarTaxa(r.taxa_mensal) }}</dd></div>
         <div><dt class="text-slate-500">Alçada</dt><dd class="font-medium">{{ r.alcada }}</dd></div>
         <div><dt class="text-slate-500">Parcela</dt><dd class="font-medium tabular-nums">{{ formatarReais(r.parcelas[0]?.valor) }}</dd></div>
         <div><dt class="text-slate-500">IOF</dt><dd class="font-medium tabular-nums">{{ formatarReais(r.iof?.total) }}</dd></div>

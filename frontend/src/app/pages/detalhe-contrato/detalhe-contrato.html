@@ -1,0 +1,169 @@
+@switch (estado()) {
+  @case ('carregando') {
+    <p class="py-12 text-center text-sm text-slate-500">Carregando contrato…</p>
+  }
+  @case ('nao-encontrado') {
+    <p class="rounded-xl border border-dashed border-slate-300 py-12 text-center text-sm text-slate-600">Contrato não encontrado.</p>
+  }
+  @case ('erro') {
+    <p role="alert" class="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">Não foi possível carregar o contrato.</p>
+  }
+}
+
+@if (contrato(); as c) {
+  <a [routerLink]="['/propostas', c.proposta_id]"
+    class="mb-4 inline-block text-sm font-medium text-emerald-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600">
+    ← Proposta
+  </a>
+
+  <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold">Contrato</h1>
+      <p class="text-sm text-slate-600">Liberado em {{ formatarData(c.data_liberacao) }} · {{ c.parcelas_pagas }} de {{ c.parcelas.length }} parcelas pagas</p>
+    </div>
+    <span class="rounded-full px-3 py-1 text-sm font-medium"
+      [class]="ativo() ? 'bg-sky-100 text-sky-800' : 'bg-emerald-700 text-white'">
+      {{ rotuloStatus[c.status] ?? c.status }}
+    </span>
+  </header>
+
+  <section aria-labelledby="titulo-resumo" class="mb-6 rounded-xl border border-slate-200 bg-white p-5">
+    <h2 id="titulo-resumo" class="sr-only">Resumo</h2>
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+      <div><dt class="text-slate-500">Valor</dt><dd class="font-medium tabular-nums">{{ formatarReais(c.valor) }}</dd></div>
+      <div><dt class="text-slate-500">Taxa mensal</dt><dd class="font-medium">{{ formatarTaxa(c.taxa_mensal) }}</dd></div>
+      <div><dt class="text-slate-500">Parcela</dt><dd class="font-medium tabular-nums">{{ formatarReais(c.valor_parcela) }}</dd></div>
+      <div><dt class="text-slate-500">IOF</dt><dd class="font-medium tabular-nums">{{ formatarReais(c.iof_total) }}</dd></div>
+      @if (c.liquidado_em) {
+        <div><dt class="text-slate-500">Liquidado em</dt><dd class="font-medium">{{ formatarDataHora(c.liquidado_em) }}</dd></div>
+        <div><dt class="text-slate-500">Valor da liquidação</dt><dd class="font-medium tabular-nums">{{ formatarReais(c.valor_liquidacao) }}</dd></div>
+      }
+    </dl>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <section aria-labelledby="titulo-parcelas" class="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+      <h2 id="titulo-parcelas" class="mb-4 text-lg font-semibold">Parcelas</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm tabular-nums">
+          <caption class="sr-only">Parcelas do contrato e situação de cada uma</caption>
+          <thead class="border-b border-slate-200 text-left text-slate-500">
+            <tr>
+              <th scope="col" class="py-2 pr-4">Nº</th>
+              <th scope="col" class="py-2 pr-4">Vencimento</th>
+              <th scope="col" class="py-2 pr-4 text-right">Parcela</th>
+              <th scope="col" class="py-2 pr-4 text-right">Juros</th>
+              <th scope="col" class="py-2 pr-4 text-right">Amortização</th>
+              <th scope="col" class="py-2 pr-4 text-right">Saldo</th>
+              <th scope="col" class="py-2">Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of c.parcelas; track p.numero) {
+              <tr class="border-b border-slate-100" [class.bg-sky-50]="p.numero === proximaParcela()?.numero && ativo()">
+                <td class="py-1.5 pr-4">{{ p.numero }}</td>
+                <td class="py-1.5 pr-4">{{ formatarData(p.vencimento) }}</td>
+                <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.valor) }}</td>
+                <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.juros) }}</td>
+                <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.amortizacao) }}</td>
+                <td class="py-1.5 pr-4 text-right">{{ formatarReais(p.saldo) }}</td>
+                <td class="py-1.5">
+                  @if (p.paga_em) {
+                    <span class="text-emerald-800">Paga em {{ formatarDataHora(p.paga_em) }}</span>
+                  } @else if (p.numero === proximaParcela()?.numero && ativo()) {
+                    <span class="font-medium text-sky-800">Próxima</span>
+                  } @else {
+                    <span class="text-slate-500">Em aberto</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    @if (ativo() && ehOperador()) {
+      <aside class="flex flex-col gap-6">
+        @if (proximaParcela(); as p) {
+          <section aria-labelledby="titulo-pagamento" class="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 id="titulo-pagamento" class="mb-1 text-base font-semibold">Registrar pagamento</h2>
+            <p class="mb-4 text-sm text-slate-600">Parcela {{ p.numero }}, vencimento {{ formatarData(p.vencimento) }}</p>
+            <form (submit)="$event.preventDefault(); pagar()" novalidate class="flex flex-col gap-3">
+              <div class="flex flex-col gap-1">
+                <label for="valor-pagamento" class="text-sm font-medium text-slate-700">Valor pago (R$)</label>
+                <input id="valor-pagamento" appMoeda [formControl]="valorPagamento"
+                  [attr.aria-invalid]="!!erroPagamento()" [attr.aria-describedby]="erroPagamento() ? 'erro-pagamento' : null"
+                  class="rounded-md border border-slate-300 px-3 py-2 text-right text-sm tabular-nums focus:outline-2 focus:outline-emerald-600 aria-invalid:border-red-500" />
+                @if (erroPagamento(); as erro) {
+                  <p id="erro-pagamento" role="alert" class="text-xs text-red-700">{{ erro }}</p>
+                }
+              </div>
+              <button type="submit" [disabled]="pagando()" [attr.aria-busy]="pagando()"
+                class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60">
+                {{ pagando() ? 'Registrando…' : 'Registrar pagamento' }}
+              </button>
+            </form>
+          </section>
+        }
+
+        <section aria-labelledby="titulo-liquidacao" class="rounded-xl border border-slate-200 bg-white p-5">
+          <h2 id="titulo-liquidacao" class="mb-4 text-base font-semibold">Liquidação antecipada</h2>
+
+          <div class="mb-4 flex flex-col gap-1">
+            <label for="data-liquidacao" class="text-sm font-medium text-slate-700">Simular para a data</label>
+            <input id="data-liquidacao" type="date" [formControl]="dataLiquidacao"
+              class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-emerald-600" />
+          </div>
+
+          <div aria-live="polite">
+            @if (simulando()) {
+              <p class="text-sm text-slate-500">Calculando…</p>
+            } @else if (erroLiquidacao(); as erro) {
+              <p role="alert" class="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">{{ erro }}</p>
+            } @else if (simulacao(); as s) {
+              @if (!s.dia_util) {
+                <p class="mb-3 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                  {{ formatarData(s.data) }} não é dia útil.
+                </p>
+              }
+              <dl class="mb-4 grid grid-cols-2 gap-y-2 text-sm">
+                <dt class="text-slate-500">Saldo devedor</dt><dd class="text-right tabular-nums">{{ formatarReais(s.saldo_devedor) }}</dd>
+                <dt class="text-slate-500">Juros ({{ s.dias }} dias)</dt><dd class="text-right tabular-nums">{{ formatarReais(s.juros) }}</dd>
+                <dt class="font-medium">Total a pagar</dt><dd class="text-right font-semibold tabular-nums">{{ formatarReais(s.total) }}</dd>
+              </dl>
+            }
+          </div>
+
+          @if (simulacaoEhDeHoje() && simulacao(); as s) {
+            @if (!confirmando()) {
+              <button type="button" (click)="pedirConfirmacao()"
+                class="w-full rounded-md border border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700">
+                Liquidar hoje
+              </button>
+            } @else {
+              <div role="group" aria-label="Confirmar liquidação" class="flex flex-col gap-2">
+                <p class="text-sm">Confirma a liquidação por <strong>{{ formatarReais(s.total) }}</strong>? Esta ação não pode ser desfeita.</p>
+                <div class="flex gap-2">
+                  <button type="button" (click)="desistir()"
+                    class="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600">
+                    Voltar
+                  </button>
+                  <button type="button" (click)="liquidar()" [disabled]="liquidando()" [attr.aria-busy]="liquidando()"
+                    class="flex-1 rounded-md bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60">
+                    {{ liquidando() ? 'Liquidando…' : 'Confirmar' }}
+                  </button>
+                </div>
+              </div>
+            }
+          } @else if (simulacao()) {
+            <p class="text-xs text-slate-500">
+              A liquidação só pode ser feita na data de hoje do sistema ({{ formatarData(contrato()!.data_referencia) }}).
+              Datas futuras servem para consulta.
+            </p>
+          }
+        </section>
+      </aside>
+    }
+  </div>
+}

@@ -99,7 +99,7 @@
           } @else {
             <div><dt class="text-slate-500">Score</dt><dd class="font-medium">{{ d.score ?? '—' }}</dd></div>
             <div><dt class="text-slate-500">Faixa</dt><dd class="font-medium">{{ d.faixa ?? '—' }}</dd></div>
-            <div><dt class="text-slate-500">Taxa mensal</dt><dd class="font-medium">{{ formatarPercentual(d.taxa_mensal) }}</dd></div>
+            <div><dt class="text-slate-500">Taxa mensal</dt><dd class="font-medium">{{ formatarTaxa(d.taxa_mensal) }}</dd></div>
             <div><dt class="text-slate-500">Parcela</dt><dd class="font-medium tabular-nums">{{ formatarReais(d.valor_parcela) }}</dd></div>
             <div><dt class="text-slate-500">IOF</dt><dd class="font-medium tabular-nums">{{ formatarReais(d.iof_total) }}</dd></div>
             <div><dt class="text-slate-500">Valor líquido</dt><dd class="font-medium tabular-nums">{{ formatarReais(d.valor_liquido) }}</dd></div>

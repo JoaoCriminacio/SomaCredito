@@ -11,7 +11,7 @@ import { EventosService } from '../../core/eventos/eventos.service';
 import { EventoProposta } from '../../core/eventos/modelos';
 import { CronogramaTabela } from '../../shared/cronograma-tabela/cronograma-tabela';
 import { formatarData, formatarDataHora, formatarHora } from '../../shared/datas';
-import { formatarPercentual, formatarReais } from '../../shared/dinheiro/dinheiro';
+import { formatarPercentual, formatarReais, formatarTaxa } from '../../shared/dinheiro/dinheiro';
 import { motivoLegivel } from '../../shared/motivos';
 import { INFO_STATUS } from '../../shared/status';
 import { acoesDisponiveis } from './acoes';
@@ -69,6 +69,7 @@ export class DetalheProposta {
   protected readonly estiloAcao = ESTILO_ACAO;
   protected readonly formatarReais = formatarReais;
   protected readonly formatarPercentual = formatarPercentual;
+  protected readonly formatarTaxa = formatarTaxa;
   protected readonly formatarData = formatarData;
   protected readonly formatarDataHora = formatarDataHora;
   protected readonly formatarHora = formatarHora;

@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { EMPTY, catchError, debounceTime, distinctUntilChanged, finalize, map, switchMap, tap } from 'rxjs';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { codigoDoErro, mensagemDoErro } from '../../core/erros/erro-api';
-import { formatarPercentual, formatarReais } from '../../shared/dinheiro/dinheiro';
+import { formatarPercentual, formatarReais, formatarTaxa } from '../../shared/dinheiro/dinheiro';
 import { MascaraCpf } from '../../shared/mascaras/mascara-cpf';
 import { MascaraMoeda } from '../../shared/mascaras/mascara-moeda';
 import { cpfValido, valorEntre } from '../../shared/mascaras/validadores';
@@ -59,6 +59,7 @@ export class Simulador {
   protected readonly limites = { VALOR_MINIMO, VALOR_MAXIMO, PRAZO_MINIMO, PRAZO_MAXIMO };
   protected readonly formatarReais = formatarReais;
   protected readonly formatarPercentual = formatarPercentual;
+  protected readonly formatarTaxa = formatarTaxa;
   protected readonly formatarData = formatarData;
 
   constructor() {

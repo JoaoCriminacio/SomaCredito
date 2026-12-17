@@ -12,7 +12,7 @@ function resultadoCom(parcela: string): ResultadoSimulacao {
   return {
     score: 800,
     faixa: 'A',
-    taxa_mensal: '0.0150',
+    taxa_mensal: '1.50',
     valor_liquido: '9900.00',
     comprometimento: '0.2000',
     alcada: 'SIMPLES',

@@ -29,3 +29,7 @@ export function formatarPercentual(fracao: string | null | undefined, casas = 2)
   const novoInteiro = BigInt(inteiro + d.slice(0, 2)).toString();
   return `${negativo ? '-' : ''}${exibirDecimal(`${novoInteiro}.${d.slice(2)}`, casas)}%`;
 }
+
+export function formatarTaxa(percentual: string | null | undefined, casas = 2): string {
+  return percentual ? `${exibirDecimal(percentual, casas)}%` : '—';
+}
