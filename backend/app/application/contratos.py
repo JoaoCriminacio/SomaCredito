@@ -135,6 +135,7 @@ def montar_contrato(sessao: Session, contrato: ContratoModelo) -> dict[str, Any]
             }
             for p in parcelas
         ],
+        "data_referencia": relogio.hoje(sessao),
     }
 
 

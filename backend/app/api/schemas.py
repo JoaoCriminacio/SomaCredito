@@ -212,6 +212,7 @@ class ContratoSaida(BaseModel):
     valor_liquidacao: Decimal | None
     parcelas_pagas: int
     parcelas: list[ParcelaContratoSaida]
+    data_referencia: date
 
 
 class PagamentoEntrada(BaseModel):
