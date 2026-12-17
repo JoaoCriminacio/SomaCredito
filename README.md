@@ -40,10 +40,10 @@ O refresh token fica no `sessionStorage`, que é separado por aba: dá para abri
 Com `APP_ENV=avaliacao`, o relógio do sistema pode ser fixado para reproduzir os vetores da seção 5.11:
 
 ```
-PUT /api/v1/admin/relogio   {"agora": "2027-03-01T10:00:00-03:00"}
+PUT /api/v1/admin/relogio   {"data_hora": "2027-03-01T10:00:00-03:00"}
 ```
 
-Fixado, o relógio não anda. Datas de liberação, vencimentos, expiração e reservas passam a usar esse instante.
+Fixado, o relógio não anda. Datas de liberação, vencimentos, expiração e reservas passam a usar esse instante. Para voltar à hora real, envie `{"data_hora": null}`.
 
 ## Testes
 

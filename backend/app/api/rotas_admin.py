@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.api.schemas import DataHora
@@ -15,6 +15,8 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 class RelogioEntrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     data_hora: datetime | None = None
 
 
