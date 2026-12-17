@@ -4,6 +4,11 @@ Sistema de propostas de crédito para agências: simulação, análise com alça
 
 **Stack:** Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic · PostgreSQL 16 · Angular (TypeScript strict) + Tailwind + Angular CDK · nginx · Docker Compose.
 
+## Pré-requisitos
+
+- Docker com Docker Compose v2 (`docker compose version`).
+- Porta 8080 livre no host (é a única porta exposta).
+
 ## Como rodar
 
 ```bash
@@ -20,13 +25,13 @@ Na primeira subida, o serviço `migrate` aplica as migrations e carrega o seed (
 
 Senha de todos: o valor de `SEED_SENHA_INICIAL` no `.env`.
 
-| Login       | Perfil    | Uso principal                            |
-|-------------|-----------|------------------------------------------|
-| `operador1` | OPERADOR  | simular, criar, submeter, contratar, pagar |
-| `analista1` | ANALISTA  | analisar e decidir (alçada simples)      |
-| `analista2` | ANALISTA  | segundo analista, para testar reserva    |
-| `gerente1`  | GERENTE   | segunda aprovação (alçada dupla), cancelar |
-| `admin`     | ADMIN     | feriados, auditoria, relógio             |
+| Login                      | Perfil   | Agência | Uso principal                               |
+|----------------------------|----------|---------|---------------------------------------------|
+| `operador1`, `operador2`   | OPERADOR | 073701  | simular, criar, submeter, contratar, pagar  |
+| `analista1`, `analista2`   | ANALISTA | 073701  | reservar e decidir (1ª alçada)              |
+| `gerente1`, `gerente2`     | GERENTE  | 073701  | 2ª alçada, cancelar propostas da agência    |
+| `operador.outra`           | OPERADOR | 073702  | testar o isolamento entre agências          |
+| `admin`                    | ADMIN    | —       | feriados e auditoria                        |
 
 O refresh token fica no `sessionStorage`, que é separado por aba: dá para abrir duas abas com usuários diferentes no mesmo navegador.
 
@@ -75,6 +80,14 @@ navegador ──▶ nginx (web, :8080) ──┬──▶ arquivos do Angular
 - `infra/`: banco, modelos e logs.
 
 **Frontend:** `core/` (autenticação, erros, avisos, tempo real), `shared/` (máscaras, formatação, componentes reaproveitados) e `pages/` (uma pasta por tela).
+
+## Massa de 1.000 propostas
+
+```bash
+docker compose exec api python -m app.seed_massa
+```
+
+Gera 1.000 propostas em estados variados, distribuídas em pelo menos 3 agências, com operadores próprios por agência (`massa.<agencia>`). Os valores vêm do mesmo cálculo de domínio da simulação (gerador com semente fixa, resultado reproduzível). Pode ser executado mais de uma vez sem duplicar os usuários.
 
 ## Decisões
 
