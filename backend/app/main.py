@@ -1,4 +1,6 @@
+import logging
 import os
+import time
 import uuid
 
 from fastapi import FastAPI, Request
@@ -13,6 +15,11 @@ from app.api.rotas_contratos import router as contratos_router
 from app.api.rotas_eventos import router as eventos_router
 from app.api.rotas_propostas import router as propostas_router
 from app.api.rotas_simulacoes import router as simulacoes_router
+from app.infra.logs import configurar_logs, query_segura
+
+configurar_logs()
+logger_http = logging.getLogger("app.http")
+ROTAS_SILENCIOSAS = frozenset({"/api/v1/health/live", "/api/v1/health/ready"})
 
 app = FastAPI(
     title="Soma Crédito",
@@ -46,8 +53,24 @@ registrar_tratadores(app)
 async def request_id_middleware(request: Request, call_next):
     request_id = (request.headers.get("X-Request-Id") or str(uuid.uuid4()))[:100]
     request.state.request_id = request_id
+    inicio = time.perf_counter()
+
     resposta = await call_next(request)
+
     resposta.headers["X-Request-Id"] = request_id
+    if request.url.path not in ROTAS_SILENCIOSAS:
+        logger_http.info(
+            "requisição",
+            extra={
+                "request_id": request_id,
+                "metodo": request.method,
+                "rota": request.url.path,
+                "query": query_segura(request.query_params.multi_items()),
+                "status": resposta.status_code,
+                "duracao_ms": round((time.perf_counter() - inicio) * 1000, 1),
+                "usuario_id": getattr(request.state, "usuario_id", None),
+            },
+        )
     return resposta
 
 

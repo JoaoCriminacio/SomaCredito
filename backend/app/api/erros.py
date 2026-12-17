@@ -106,7 +106,14 @@ async def tratar_erro_http(
 
 
 async def tratar_erro_inesperado(request: Request, erro: Exception) -> JSONResponse:
-    logger.exception("erro inesperado")
+    logger.exception(
+        "erro inesperado",
+        extra={
+            "request_id": getattr(request.state, "request_id", None),
+            "metodo": request.method,
+            "rota": request.url.path,
+        },
+    )
     return JSONResponse(
         status_code=500,
         content=_corpo(

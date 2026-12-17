@@ -15,12 +15,15 @@ esquema_bearer = HTTPBearer(auto_error=False)
 
 
 def usuario_atual(
+    request: Request,
     credenciais: HTTPAuthorizationCredentials | None = Depends(esquema_bearer),
     sessao: Session = Depends(obter_sessao),
 ) -> UsuarioAutenticado:
     if credenciais is None:
         raise ErroDominio("NAO_AUTENTICADO", "Autenticação necessária.")
-    return autenticar_token(sessao, credenciais.credentials)
+    usuario = autenticar_token(sessao, credenciais.credentials)
+    request.state.usuario_id = str(usuario.id)
+    return usuario
 
 
 def exigir_perfil(*perfis: str):
