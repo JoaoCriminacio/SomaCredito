@@ -15,3 +15,9 @@ Mudanças de status, reservas e novas propostas devem chegar aos usuários da me
 - Funciona com qualquer número de réplicas, sem broker.
 - Latência máxima de ~0,5 s; uma consulta leve por conexão a cada 0,5 s.
 - Limitações: o token só é validado na conexão, e sua expiração exige que o cliente renove e reconecte.
+
+## Front
+- Um EventSource por sessão, aberto pelo layout e fechado no logout.
+- Queda de rede: o navegador reconecta sozinho e envia Last-Event-ID.
+- Token vencido: o servidor responde 401, o navegador desiste; o front renova o token e abre uma conexão nova com last_event_id na URL, com recuo exponencial (2 s a 30 s) se a API estiver fora.
+- O evento traz status, versão e reserva: a fila atualiza a linha no lugar, sem buscar o detalhe (que audita CPF_VISUALIZADO). Itens novos aparecem como "N propostas novas", sem empurrar a tabela.
