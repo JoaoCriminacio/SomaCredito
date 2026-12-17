@@ -5,4 +5,16 @@
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
   }
+
+  button,
+  select,
+  summary,
+  input[type='checkbox'],
+  label:has(input[type='checkbox']) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
