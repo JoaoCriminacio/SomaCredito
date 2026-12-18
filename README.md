@@ -37,7 +37,7 @@ O refresh token fica no `sessionStorage`, que é separado por aba: dá para abri
 
 ### Relógio de avaliação
 
-Com `APP_ENV=avaliacao`, o relógio do sistema pode ser fixado para reproduzir os vetores da seção 5.11:
+Com `APP_ENV=avaliacao`, o relógio do sistema pode ser fixado:
 
 ```
 PUT /api/v1/admin/relogio   {"data_hora": "2027-03-01T10:00:00-03:00"}
@@ -59,7 +59,7 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml logs tests-front
 
 Cobertura principal:
 
-- **Domínio (unitários):** os vetores de referência da seção 5.11, limites de valor e prazo, meses completos de associação, faixas, IOF, cronograma com arredondamento por etapa, vencimento nos dias 29, 30 e 31 em meses curtos, calendário de dias úteis, liquidação e a máquina de estados completa.
+- **Domínio (unitários):** os vetores de referência, limites de valor e prazo, meses completos de associação, faixas, IOF, cronograma com arredondamento por etapa, vencimento nos dias 29, 30 e 31 em meses curtos, calendário de dias úteis, liquidação e a máquina de estados completa.
 - **Integração (API + banco):** autenticação e rotação de refresh, fluxo completo até a liquidação, alçadas e segregação de funções, cancelamento, reserva (423), versão (409), idempotência, expiração pelo worker, auditoria append-only, feriados, consulta de auditoria sem CPF aberto, tempo real (reconexão e isolamento entre agências) e concorrência (duas aprovações da mesma proposta e duas submissões para o mesmo CPF).
 - **Frontend:** respostas fora de ordem no simulador, 409 sem perder o motivo digitado, 423 com titular e prazo da reserva e renovação única de token com duas requisições simultâneas.
 
@@ -87,7 +87,7 @@ navegador ──▶ nginx (web, :8080) ──┬──▶ arquivos do Angular
 docker compose exec api python -m app.seed_massa
 ```
 
-Gera 1.000 propostas em estados variados, distribuídas em pelo menos 3 agências, com operadores próprios por agência (`massa.<agencia>`) e 20 associados fictícios próprios, para não consumir o limite de comprometimento da Ana, do Bruno e da Carla. As propostas em andamento são dos últimos 5 dias, para não expirarem logo após a carga. Os valores vêm do mesmo cálculo de domínio da simulação (gerador com semente fixa, resultado reproduzível). Pode ser executado mais de uma vez sem duplicar os dados.
+Gera 1.000 propostas em estados variados, distribuídas em pelo menos 3 agências, com operadores próprios por agência e 20 associados fictícios próprios, para não consumir o limite de comprometimento da Ana, do Bruno e da Carla. As propostas em andamento são dos últimos 5 dias, para não expirarem logo após a carga. Os valores vêm do mesmo cálculo de domínio da simulação (gerador com semente fixa, resultado reproduzível). Pode ser executado mais de uma vez sem duplicar os dados.
 
 ## Desempenho
 
@@ -161,11 +161,11 @@ Demais: 0001 stack · 0002 dinheiro em Decimal · 0003 domínio puro e relógio 
 
 Usei IA durante todo o projeto, e descrevo aqui como.
 
-**Claude (app), como mentor.** Desenvolvi o projeto em diálogo com o Claude, etapa por etapa: discutimos a arquitetura, a leitura das regras da especificação, as decisões registradas nos ADRs e os trade-offs de cada escolha. A partir das etapas de backend, ele também escreveu boa parte do código de cada etapa (rotas, casos de uso, testes e telas). Eu revisei, adaptei aos nomes e estruturas que já existiam no projeto, integrei e testei cada parte antes de seguir.
+**Claude (app), como mentor.** Desenvolvi o projeto em diálogo com o Claude, etapa por etapa: discutimos a arquitetura, a leitura das regras da especificação e as decisões registradas nos ADRs. A partir das etapas de backend, ele também escreveu boa parte do código de cada etapa (rotas, casos de uso, testes e telas). Eu revisei, adaptei aos nomes e estruturas que já existiam no projeto, integrei e testei cada parte antes de seguir.
 
 **Claude Code.** Usei para investigar e corrigir bugs pontuais durante o desenvolvimento. No fim, usei também para conferir o projeto contra a especificação e fazer os ajustes encontrados, no código, nos testes e na documentação, um por vez e com a minha revisão antes de cada commit.
 
-**O que é meu.** As decisões de produto e de arquitetura foram tomadas por mim, com base nas explicações e alternativas discutidas. Cada etapa só foi adiante depois de rodar a suíte de testes e conferir o comportamento na tela. Estou preparado para explicar e alterar qualquer parte do código sem IA.
+**O que é meu.** As decisões de produto e de arquitetura foram tomadas por mim, com base nas explicações e alternativas discutidas. Cada etapa só foi adiante depois de rodar a suíte de testes e conferir o comportamento na tela.
 
 ## Estrutura do repositório
 
